@@ -83,8 +83,14 @@ export function memberRole(row: CloudRow, userId: string): Role {
     status: 403,
   });
 }
-const equal = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
+// PostgreSQL JSONB can reorder object keys. Compare values, not serialization order.
+const equal = (a: unknown, b: unknown): boolean => {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = Object.keys(a).sort(), right = Object.keys(b).sort();
+  return left.length === right.length && left.every((key, i) => key === right[i] && equal((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]));
+};
 export function applyDraftPatch(
   previous: Draft,
   input: unknown,
