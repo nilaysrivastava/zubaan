@@ -6,7 +6,7 @@ React/TypeScript PWA, Express API and PostgreSQL. Warm ivory, forest green and s
 
 Live demo: https://zubaan-nilay.vercel.app
 
-The frontend is deployed. Private cloud login is pending Render access to this repository; the PostgreSQL database is provisioned. Do not treat the frontend demo as proof of a completed cloud deployment.
+The frontend and private-account API are live. Signup/login, independent approvals and persistent PostgreSQL records have been verified through the Vercel frontend. API: https://zubaan-api-nilay.onrender.com. Public source: https://github.com/nilaysrivastava/zubaan.
 
 ## Try the demo
 
@@ -79,8 +79,8 @@ No daily prorating, statutory payroll compliance, biometric verification, real m
 
 ## Validation and submission
 
-`npm run check`: **58 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite; verify the deployed PostgreSQL configuration separately.
+`npm run check`: **59 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite. A separate live PostgreSQL check passed signup/session cookies, private data isolation, invitations, independent sealing, confirmed and disputed logs, server-calculated 5800 payday, exports, public receipts and logout through the Vercel proxy. The PostgreSQL JSONB key-order regression is covered by a dedicated test.
 
 [Original product review](docs/PRODUCT-REVIEW.md) describes the earlier prototype; [upgrade review](docs/UPGRADE-REVIEW.md) supersedes its authentication/storage limitations. [Demo script](docs/DEMO.md) and [design system](design-system/zubaan/MASTER.md) are included.
 
-Round 2 requires public GitHub source, a keyless Docker start, a text-readable pitch PDF and a public/unlisted YouTube video of at most three minutes. No final submission has been performed. Source visibility and submission remain deliberate user actions.
+Round 2 requires public GitHub source, a keyless Docker start, a text-readable pitch PDF and a public/unlisted YouTube video of at most three minutes. No final submission has been performed. The repository is public with the owner’s approval. The final event submission remains a user action.

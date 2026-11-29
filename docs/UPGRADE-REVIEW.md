@@ -26,7 +26,7 @@ The distinctive product is two people arriving at the same understanding across 
 
 The current signed-in dashboard permits extending the Round 1 idea under a chosen theme. Zubaan fits livelihoods/small business and everyday access. The detailed rules require: a public GitHub repository, a `docker-compose.yml`, a published application port, a main screen that works without secret keys or a `.env`, a YouTube video (public/unlisted, no more than three minutes), and a text-readable PDF pitch deck covering problem/solution, users, dependencies/failure/cost, and launch plan. A public live link is optional and earns a small bonus if working. A submission is allowed only once. The dashboard lists the deadline as 30 November, 11:59 pm.
 
-The original repository is private, uses `compose.yaml`, lacks a submitted YouTube walkthrough and pitch PDF, and has no deployed link. A Docker filename compatibility copy, safe demo entry and deployment are in this upgrade. The public source visibility change and actual final hackathon submission must be deliberate user actions. No statistics, pilot results, legal guarantees, or competition rankings will be fabricated.
+The original prototype repository was private, used `compose.yaml`, lacked a submitted YouTube walkthrough and pitch PDF, and had no deployed link. A Docker filename compatibility copy, safe demo entry and deployment are in this upgrade. The owner approved public source visibility, and the repository is now public. The actual final hackathon submission remains a deliberate user action. No statistics, pilot results, legal guarantees, or competition rankings will be fabricated.
 
 ## Free hosting design
 
@@ -34,6 +34,10 @@ Vercel serves the frontend; Render runs the free API and a private PostgreSQL da
 
 ## Implemented upgrade and remaining evidence
 
-Implemented: separate signup/login; public isolated demo accounts; CSRF-protected sessions; independent account approvals; intended-user expiring invitations; revision conflict handling; private cloud recordings; conservative date/reply parsing; guided story; Easy View; responsive authentication; cloud JSON export; exact Docker filename. 58 tests and a production build pass locally.
+Implemented: separate signup/login; public isolated demo accounts; CSRF-protected sessions; independent account approvals; intended-user expiring invitations; revision conflict handling; private cloud recordings; conservative date/reply parsing; guided story; Easy View; responsive authentication; cloud JSON export; exact Docker filename. 59 tests and a production build pass locally.
 
 Native-reviewed translations, live transcription with provider keys, real noisy-device trials, automated password recovery and long-term hosting remain future work. The conservative parser is intentionally limited; no model accuracy or field results are claimed.
+
+## Live verification - 30 November 2026
+
+The Vercel frontend and free Render API are live with private PostgreSQL storage. An isolated, clearly fictional QA workflow passed secure signup/session cookies, account isolation, intended-user invitation, independent term/final approvals, sealing, four confirmed leaves, a disputed extra-work day, server-calculated 5800 received, export, public receipt access and logout. Browser session persistence is checked separately. This is functional QA, not a field pilot or speech-accuracy result.

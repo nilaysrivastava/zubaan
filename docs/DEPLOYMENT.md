@@ -1,21 +1,30 @@
 # Deployment status - 30 November 2026
 
-Frontend: https://zubaan-nilay.vercel.app (Vercel Hobby, public demo verified).
-Repository: https://github.com/nilaysrivastava/zubaan (private pending user decision).
-Render database: zubaan-records, Singapore, free, private network only. Expires 30 December 2026 IST.
+| Resource | Status |
+| --- | --- |
+| Frontend | https://zubaan-nilay.vercel.app - Vercel Hobby |
+| API | https://zubaan-api-nilay.onrender.com - Render Free, Singapore |
+| Source | https://github.com/nilaysrivastava/zubaan - public with owner approval |
+| Database | zubaan-records - Render Free PostgreSQL, private network only, Singapore |
 
-## Remaining deployment steps
+No paid resources were created. InstaKart, Voib and other existing projects were left unchanged. The free database expires on **30 December 2026 IST**. Export records, including stored audio, before expiry and migrate to a persistent PostgreSQL host for continued use. The free API sleeps when idle; the static demo remains immediately available.
 
-1. Grant Render access to the private GitHub repository or approve public repository visibility (also required by Round 2).
-2. Create a free Node API service in the existing My Workspace, Singapore. Build: `npm ci --include=dev && npm run check`; start: `npm start`. Set NODE_VERSION=22.19.0 and NODE_ENV=production.
-3. Set DATABASE_URL to the database's internal connection URL in the service environment, DATABASE_SSL=false. Do not make PostgreSQL publicly reachable. Never commit the connection URL.
-4. Add a Vercel external rewrite `/api/:path*` to the returned Render service URL plus `/api/:path*`. Keep API responses no-store and rewrite caching disabled.
-5. Verify health reports postgres; anonymous private endpoints deny access; two fresh accounts can independently consent and approve; the frontend proxy preserves HttpOnly Secure session cookies.
+## Configuration
 
-Optional speech providers need server-side keys. Real cloud speech is not tested without them. Render's idle cold start may delay cloud accounts; the Vercel-hosted demo remains immediate. Free PostgreSQL is temporary; export records before expiry, and migrate the portable schema/records to continue.
+API build: `npm ci --include=dev && npm run check`; start: `npm start`. Node 22.19.0, NODE_ENV=production. DATABASE_URL is stored only in Render environment settings; DATABASE_SSL=false uses the Render private network. No public inbound database access is enabled.
 
-## Source and release checks
+Vercel rewrites `/api/:path*` to the Render API. API caching is disabled. Production cookies are HttpOnly, Secure and SameSite=Lax; the proxy keeps browser requests same-origin. CSP, HTTPS, clickjacking protection and no-sniff headers are enabled.
 
-Commit 8211a64 passes GitHub CI (58 tests and production build). The free Vercel deployment has CSP, clickjacking protection, HTTPS, no-sniff and explicit API no-cache headers. The public production alias returns HTTP 200 without authentication.
+## Verification
 
-Automatic Git deployments initially failed Vercel author checks. Future repository-local commits use the authenticated GitHub account's noreply identity, protecting personal email attribution. CLI releases remain available through the existing authenticated Hobby account.
+59 local tests plus TypeScript and production build pass, including with production variables present in the parent environment. Test child servers explicitly override database and runtime configuration and never use the deployed database. GitHub CI passes.
+
+Live QA through Vercel confirmed PostgreSQL storage, signup, cookie/session behavior, anonymous rejection, outsider isolation, intended-user invitation, independent approvals and sealing, confirmed leaves, disputed work, server-calculated 5800 payday, private export, public receipt and logout. QA records are fictional and isolated in their own accounts. Native speech recognition, provider transcription and real voice quality remain unverified.
+
+## Future releases
+
+Vercel automatically deploys GitHub changes. Repository-local commits use the authenticated GitHub account's noreply identity; the previous unmatched email blocked Vercel builds.
+
+Render was created from a public repository URL. Despite the auto-deploy metadata, this source mode requires a manual latest-commit deploy through Render after pushing API changes. Confirm the exact deploy reaches `live`, then verify `/api/health` reports postgres and the real account flow succeeds. Redeploying source does not erase PostgreSQL records.
+
+Keep optional speech/LLM keys server-side. Do not put secrets in VITE variables, source, screenshots or logs. No final hackathon submission has been performed.

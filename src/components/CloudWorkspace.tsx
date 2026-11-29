@@ -67,6 +67,9 @@ export default function CloudWorkspace() {
       amount: 0,
       note: "",
     });
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [selected, view]);
   const active = rows.find((r) => r.id === selected);
   const rowRef = useRef<Row | undefined>(active);
   rowRef.current = active;
@@ -320,15 +323,42 @@ export default function CloudWorkspace() {
             Reload
           </button>
         </div>
-        <button className="btn secondary" onClick={async () => {
-          try {
-            const records = [];
-            for (const row of active ? [active] : rows) records.push(await api(`/api/cloud/${row.id}/export`));
-            const url = URL.createObjectURL(new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), records }, null, 2)], { type: "application/json" }));
-            const link = document.createElement("a"); link.href = url; link.download = "zubaan-records.json"; link.click(); URL.revokeObjectURL(url);
-            setStatus("Your records have been exported. Store the file privately.");
-          } catch (e) { setError((e as Error).message); }
-        }} disabled={!rows.length}><Download size={17} /> {active ? "Export this promise + audio" : "Export my records + audio"}</button>
+        <button
+          className="btn secondary"
+          onClick={async () => {
+            try {
+              const records = [];
+              for (const row of active ? [active] : rows)
+                records.push(await api(`/api/cloud/${row.id}/export`));
+              const url = URL.createObjectURL(
+                new Blob(
+                  [
+                    JSON.stringify(
+                      { exportedAt: new Date().toISOString(), records },
+                      null,
+                      2,
+                    ),
+                  ],
+                  { type: "application/json" },
+                ),
+              );
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = "zubaan-records.json";
+              link.click();
+              URL.revokeObjectURL(url);
+              setStatus(
+                "Your records have been exported. Store the file privately.",
+              );
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+          disabled={!rows.length}
+        >
+          <Download size={17} />{" "}
+          {active ? "Export this promise + audio" : "Export my records + audio"}
+        </button>
         {error && (
           <p className="notice danger" role="alert">
             {error}
@@ -373,7 +403,11 @@ export default function CloudWorkspace() {
                   Only you and the invited participant can open these records.
                 </p>
               </div>
-              <span className="badge green">{rows.length} private records</span>
+              <span className="badge green">
+                {status.startsWith("Loading")
+                  ? "Loading records…"
+                  : `${rows.length} private records`}
+              </span>
             </div>
             <div className="cloud-promise-list">
               {rows.map((row) => (
@@ -434,7 +468,7 @@ export default function CloudWorkspace() {
                 </button>
               ))}
             </div>
-            {!rows.length && (
+            {!rows.length && !status.startsWith("Loading") && (
               <section className="card empty-state">
                 <Users size={35} />
                 <h3>Your first promise starts with an invitation.</h3>
@@ -444,23 +478,59 @@ export default function CloudWorkspace() {
                 </p>
               </section>
             )}
-            <section className="card">
-              <div className="section-title"><div><p className="eyebrow">REPORTED RECEIPTS</p><h2>Income across your households</h2></div><Wallet /></div>
-              <p>Only amounts the worker reported receiving. These are shared records, not bank-verified transactions.</p>
-              <strong className="pay-total">{currency(rows.reduce((total, row) => total + (row.payload.record?.payments ?? []).reduce((sum, payment) => sum + payment.amount, 0), 0))}</strong>
-              <div className="timeline">
-                {rows.flatMap(row => (row.payload.record?.payments ?? []).map(payment => <div key={`${row.id}-${payment.month}`}><span /><strong>{payment.month} · {currency(payment.amount)}</strong><p>{row.payload.record!.people.worker.name} &amp; {row.payload.record!.people.employer.name} · {payment.status.replaceAll("_", " ")}</p></div>))}
-              </div>
-            </section>
+            {!status.startsWith("Loading") && (
+              <section className="card">
+                <div className="section-title">
+                  <div>
+                    <p className="eyebrow">REPORTED RECEIPTS</p>
+                    <h2>Income across your households</h2>
+                  </div>
+                  <Wallet />
+                </div>
+                <p>
+                  Only amounts the worker reported receiving. These are shared
+                  records, not bank-verified transactions.
+                </p>
+                <strong className="pay-total">
+                  {currency(
+                    rows.reduce(
+                      (total, row) =>
+                        total +
+                        (row.payload.record?.payments ?? []).reduce(
+                          (sum, payment) => sum + payment.amount,
+                          0,
+                        ),
+                      0,
+                    ),
+                  )}
+                </strong>
+                <div className="timeline">
+                  {rows.flatMap((row) =>
+                    (row.payload.record?.payments ?? []).map((payment) => (
+                      <div key={`${row.id}-${payment.month}`}>
+                        <span />
+                        <strong>
+                          {payment.month} · {currency(payment.amount)}
+                        </strong>
+                        <p>
+                          {row.payload.record!.people.worker.name} &amp;{" "}
+                          {row.payload.record!.people.employer.name} ·{" "}
+                          {payment.status.replaceAll("_", " ")}
+                        </p>
+                      </div>
+                    )),
+                  )}
+                </div>
+              </section>
+            )}
             <section className="cloud-privacy-strip">
               <ShieldCheck />
               <div>
                 <h3>Your agreement is yours.</h3>
                 <p>
-                  Real accounts use private account authentication and
-                  participant-only records. Demo accounts have no access to this
-                  space. Browser recordings are backed up privately only after
-                  both people consent.
+                  Only you and your partner can open these records. Demo
+                  accounts stay separate. Voice clips are backed up privately
+                  only after both people consent.
                 </p>
               </div>
             </section>
@@ -654,9 +724,9 @@ export default function CloudWorkspace() {
                     <LockKeyhole size={25} />
                     <h3>Equal standing.</h3>
                     <p>
-                      Approvals are bound to two different authenticated account
-                      IDs. The server checks your role on every change. A
-                      dispute is flagged, never decided by AI.
+                      Only you can approve your side. Your partner signs in to
+                      approve theirs. Disputed entries stay visible and are left
+                      out of payday until both agree.
                     </p>
                   </section>
                 </aside>
@@ -863,13 +933,27 @@ export default function CloudWorkspace() {
                   onLang={setReceiptLang}
                 />
                 <div className="receipt-actions">
-                  <button className="btn secondary" onClick={async () => {
-                    try {
-                      const first = await playAudio(`${v.id}/final/worker`);
-                      const second = await playAudio(`${v.id}/final/employer`);
-                      if (!first || !second) setError("One or both approvals have no recorded clip. Tapped approvals do not create audio.");
-                    } catch { setError("Could not play the private recording. Check your connection and try again."); }
-                  }}><Volume2 size={18} /> Play original approvals</button>
+                  <button
+                    className="btn secondary"
+                    onClick={async () => {
+                      try {
+                        const first = await playAudio(`${v.id}/final/worker`);
+                        const second = await playAudio(
+                          `${v.id}/final/employer`,
+                        );
+                        if (!first || !second)
+                          setError(
+                            "One or both approvals have no recorded clip. Tapped approvals do not create audio.",
+                          );
+                      } catch {
+                        setError(
+                          "Could not play the private recording. Check your connection and try again.",
+                        );
+                      }
+                    }}
+                  >
+                    <Volume2 size={18} /> Play original approvals
+                  </button>
                   <button
                     className="btn secondary"
                     onClick={() => window.print()}

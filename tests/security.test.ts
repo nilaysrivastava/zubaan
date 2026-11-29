@@ -79,12 +79,21 @@ describe("server-enforced independent identity", () => {
     );
   });
   it("accepts untouched partner approvals after PostgreSQL JSONB reorders keys", () => {
-    const r = row(), before = r.payload.draft!;
-    before.confirmations.worker.monthly_pay = { at: new Date().toISOString(), value: 6000 };
+    const r = row(),
+      before = r.payload.draft!;
+    before.confirmations.worker.monthly_pay = {
+      at: new Date().toISOString(),
+      value: 6000,
+    };
     const incoming = structuredClone(before);
-    incoming.confirmations.employer.monthly_pay = { value: 6000, at: new Date().toISOString() };
+    incoming.confirmations.employer.monthly_pay = {
+      value: 6000,
+      at: new Date().toISOString(),
+    };
     const saved = applyDraftPatch(before, incoming, "employer");
-    expect(saved.confirmations.worker.monthly_pay).toEqual(before.confirmations.worker.monthly_pay);
+    expect(saved.confirmations.worker.monthly_pay).toEqual(
+      before.confirmations.worker.monthly_pay,
+    );
     expect(saved.confirmations.employer.monthly_pay!.value).toBe(6000);
   });
   it("will not seal with one account in both roles", () => {

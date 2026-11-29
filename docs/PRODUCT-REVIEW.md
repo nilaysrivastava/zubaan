@@ -1,3 +1,5 @@
+> Historical review of the initial prototype. The implemented account security, cloud storage and current deployment are documented in [the upgrade review](UPGRADE-REVIEW.md) and [deployment status](DEPLOYMENT.md).
+
 # Product reading and implementation decisions
 
 The supplied 23-page product plan defines a shared memory of a spoken agreement between a domestic worker and employer, with asymmetric power and potentially different languages. The core unit is not a document or a chat message: it is a term, understood and confirmed separately by two people.
