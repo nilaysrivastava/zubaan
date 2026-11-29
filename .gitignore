@@ -9,3 +9,5 @@ data/
 coverage/
 
 *.tsbuildinfo
+
+.vercel/

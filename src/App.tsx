@@ -64,6 +64,9 @@ import { languages, ui, t, summary } from "./lib/language";
 import VoiceInput, { Listen, speak } from "./components/VoiceInput";
 import PromiseFlow from "./components/PromiseFlow";
 import Modal from "./components/Modal";
+import GuidedStory from "./components/GuidedStory";
+import { parseLogSpeech } from "./lib/understand";
+import { useAuth } from "./auth/AuthProvider";
 function Brand() {
   return (
     <span className="brand">
@@ -112,6 +115,15 @@ function receiptText(p: PromiseRecord, v: Version) {
   return `ZUBAAN · A spoken promise, kept.\n${describe(p)}\nVersion ${v.number} · Effective ${v.effectiveFrom}\n${termKeys.map((k) => `${labels[k]}: ${displayTerm(k, v.terms[k])}`).join("\n")}\nBoth people confirmed these terms.\n${p.isDemo ? "Fictional demo data.\n" : ""}A shared record, not a legal contract.\n`;
 }
 export default function App() {
+  const auth = useAuth();
+  const [easy, setEasy] = useState(
+    () => localStorage.getItem("zubaan-easy") === "true",
+  );
+  useEffect(() => {
+    document.documentElement.classList.toggle("easy-mode", easy);
+    localStorage.setItem("zubaan-easy", String(easy));
+    return () => document.documentElement.classList.remove("easy-mode");
+  }, [easy]);
   const [store, setStore] = useState<Store>(loadStore),
     [view, setView] = useState("home"),
     [selected, setSelected] = useState<string | null>(null),
@@ -639,6 +651,9 @@ export default function App() {
           <span className="mini-rule" />
         </div>
         <div className="sidebar-bottom">
+          <button className="text-button" onClick={() => void auth.signout()}>
+            Sign out of demo
+          </button>
           <button onClick={() => setModal("demo")} className="demo-control">
             <span className="demo-dot" />
             Demo workspace
@@ -648,7 +663,7 @@ export default function App() {
             <span className="avatar small worker">K</span>
             <div>
               <strong>Kamla & Mrs Sharma</strong>
-              <small>Fictional demo household</small>
+              <small>Fictional demo household · public sandbox</small>
             </div>
           </div>
         </div>
@@ -674,6 +689,19 @@ export default function App() {
             </strong>
           </div>
           <div className="topbar-actions">
+            <button
+              className="text-button"
+              aria-pressed={easy}
+              onClick={() => setEasy(!easy)}
+            >
+              {easy ? "Standard view" : "Easy view"}
+            </button>
+            <button
+              className="text-button account-exit"
+              onClick={() => void auth.signout()}
+            >
+              Sign out
+            </button>
             <span className="local-status">
               <span className={`status-dot ${online ? "" : "offline"}`} />
               {online ? "Saved on this device" : "Offline · saved locally"}
@@ -753,6 +781,19 @@ export default function App() {
                     year: "numeric",
                   })}
                 </div>
+              </div>
+              <div className="tour-invitation">
+                <span>
+                  <AudioLines size={19} />
+                  Two voices. One promise. See the difference in two minutes.
+                </span>
+                <button
+                  className="btn secondary"
+                  onClick={() => setModal("tour")}
+                >
+                  <Play size={17} />
+                  Try the guided story
+                </button>
               </div>
               <section className="hero">
                 <div className="hero-copy">
@@ -1825,20 +1866,31 @@ export default function App() {
       {modal && (
         <Modal
           title={
-            modal === "log"
-              ? "Remember a day."
-              : modal === "payment"
-                ? "What did you receive?"
-                : modal === "share"
-                  ? "Keep the promise close."
-                  : modal === "delete"
-                    ? "Your privacy, your choice."
-                    : modal === "demo"
-                      ? "A space to try things."
-                      : "Where would you like to go?"
+            modal === "tour"
+              ? "Two voices. One promise."
+              : modal === "log"
+                ? "Remember a day."
+                : modal === "payment"
+                  ? "What did you receive?"
+                  : modal === "share"
+                    ? "Keep the promise close."
+                    : modal === "delete"
+                      ? "Your privacy, your choice."
+                      : modal === "demo"
+                        ? "A space to try things."
+                        : "Where would you like to go?"
           }
           onClose={closeModal}
         >
+          {modal === "tour" && (
+            <GuidedStory
+              onExplore={() => {
+                const demo = store.promises.find((x) => x.isDemo);
+                if (demo) openPromise(demo, "payday");
+                setModal(null);
+              }}
+            />
+          )}
           {modal === "log" && p && (
             <>
               <div className="notice">
@@ -1850,15 +1902,13 @@ export default function App() {
                 lang={p.people[role].language}
                 audioKey={`${p.id}/log/${entry.date}/${entry.type}/${role}`}
                 onText={(text) => {
-                  const lower = text.toLowerCase();
-                  const type = /extra|guest|ಹೆಚ್ಚು/.test(lower)
-                    ? "extra_work"
-                    : /advance|अग्रिम/.test(lower)
-                      ? "advance"
-                      : /half|आधा/.test(lower)
-                        ? "half_day"
-                        : "leave";
-                  setEntry({ ...entry, type, note: text });
+                  const parsed = parseLogSpeech(text, localDate());
+                  setEntry({
+                    ...entry,
+                    ...parsed,
+                    amount: String(parsed.amount),
+                    note: text,
+                  });
                 }}
                 label="Say what happened"
                 hint="Then check the type and date below."
@@ -2206,7 +2256,7 @@ export default function App() {
     </>
   );
 }
-function Receipt({
+export function Receipt({
   people,
   version: v,
   isDemo,

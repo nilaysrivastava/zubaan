@@ -1,9 +1,15 @@
+import { apiFetch } from "./http";
+let audioScope: string | null = null;
+export function setAudioScope(id: string | null) {
+  audioScope = id;
+}
 import { type Store } from "./types";
 import { initialStore } from "./seed";
-const KEY = "zubaan-v1";
+const storageKey = () =>
+  `zubaan-v2:${sessionStorage.getItem("zubaan-storage-scope") ?? "guest"}`;
 export function loadStore(): Store {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(storageKey());
     if (raw) {
       const s = JSON.parse(raw);
       if (s.schema === 1 && Array.isArray(s.promises)) return s;
@@ -14,7 +20,7 @@ export function loadStore(): Store {
   return initialStore();
 }
 export function saveStore(s: Store) {
-  localStorage.setItem(KEY, JSON.stringify(s));
+  localStorage.setItem(storageKey(), JSON.stringify(s));
 }
 const db = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
@@ -32,6 +38,19 @@ export async function saveAudio(key: string, blob: Blob) {
     t.onerror = () => reject(t.error);
   });
   d.close();
+  if (audioScope) {
+    const data = new FormData();
+    data.append("key", key);
+    data.append("file", blob, "voice.webm");
+    const r = await apiFetch(`/api/cloud/${audioScope}/audio`, {
+      method: "POST",
+      body: data,
+    });
+    if (!r.ok)
+      throw Error(
+        "Audio is saved locally, but its private cloud backup failed. Retry before continuing.",
+      );
+  }
 }
 export async function getAudio(key: string): Promise<Blob | undefined> {
   const d = await db();
@@ -65,6 +84,26 @@ export async function deleteAudio(prefix: string) {
 }
 export async function playAudio(key: string) {
   const blob = await getAudio(key);
+  if (!blob && audioScope) {
+    const r = await apiFetch(
+      `/api/cloud/${audioScope}/audio?key=${encodeURIComponent(key)}`,
+    );
+    if (!r.ok) return false;
+    const url = URL.createObjectURL(await r.blob());
+    const audio = new Audio(url);
+    await audio.play();
+    await new Promise<void>((resolve) => {
+      audio.onended = () => {
+        URL.revokeObjectURL(url);
+        resolve();
+      };
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve();
+      };
+    });
+    return true;
+  }
   if (!blob) return false;
   const url = URL.createObjectURL(blob),
     audio = new Audio(url);

@@ -8,6 +8,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { type Lang } from "../lib/types";
+import { apiFetch } from "../lib/http";
 import { saveAudio } from "../lib/storage";
 export function speak(
   text: string,
@@ -104,7 +105,7 @@ export default function VoiceInput({
   onTextRef.current = onText;
   useEffect(() => {
     alive.current = true;
-    fetch("/api/health")
+    apiFetch("/api/health")
       .then((r) => r.json())
       .then((s) => {
         if (alive.current) {
@@ -185,7 +186,10 @@ export default function VoiceInput({
               `turn.${rec.mimeType.includes("mp4") ? "mp4" : "webm"}`,
             );
             data.append("language", lang);
-            const r = await fetch("/api/stt", { method: "POST", body: data });
+            const r = await apiFetch("/api/stt", {
+              method: "POST",
+              body: data,
+            });
             if (!r.ok)
               throw new Error(
                 "Speech service unavailable. Try browser speech or use the text box.",

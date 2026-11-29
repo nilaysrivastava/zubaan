@@ -7,10 +7,10 @@ import "@fontsource/dm-sans/latin-700.css";
 import "@fontsource/fraunces/latin-400.css";
 import "@fontsource/fraunces/latin-500.css";
 import "./styles.css";
-import App from "./App";
+import Root from "./auth/Root";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <Root />
   </React.StrictMode>,
 );
 if ("serviceWorker" in navigator && import.meta.env.PROD)

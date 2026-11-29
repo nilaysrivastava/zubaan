@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,6 +27,7 @@ import {
 } from "../lib/types";
 import { allConfirmed, changeTerm, sameValue, validTerms } from "../lib/rules";
 import { extractConservative } from "../lib/extract";
+import { apiFetch } from "../lib/http";
 import { demoTerms } from "../lib/seed";
 import { languages, t, readTerm, summary } from "../lib/language";
 import VoiceInput, { Listen, speak } from "./VoiceInput";
@@ -35,7 +36,9 @@ export default function PromiseFlow({
   onChange,
   onSave,
   onClose,
+  allowedRole,
 }: {
+  allowedRole?: Role;
   draft: Draft;
   onChange: (d: Draft) => void;
   onSave: () => void;
@@ -46,7 +49,13 @@ export default function PromiseFlow({
     [custom, setCustom] = useState(""),
     [chosen, setChosen] = useState<TermKey>("monthly_pay"),
     [sample, setSample] = useState(false);
-  const set = (patch: Partial<Draft>) => onChange({ ...d, ...patch });
+  const set = (patch: Partial<Draft>) =>
+    onChange({ ...d, ...patch, role: allowedRole ?? patch.role ?? d.role });
+  const actor = allowedRole ?? d.role;
+  useEffect(() => {
+    if (allowedRole && d.role !== allowedRole)
+      onChange({ ...d, role: allowedRole });
+  }, [allowedRole, d.role]);
   const person = d.people[d.role],
     lang = person.language;
   const populated = termKeys.filter((k) => d.terms[k] !== null),
@@ -58,7 +67,7 @@ export default function PromiseFlow({
     setMessage("");
     let result;
     try {
-      const r = await fetch("/api/extract", {
+      const r = await apiFetch("/api/extract", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
@@ -149,7 +158,13 @@ export default function PromiseFlow({
         )
       )
         set({ confirmations, step: 4, index: 0 });
-      else set({ confirmations, role: other, index: 0 });
+      else {
+        set({ confirmations, role: other, index: 0 });
+        if (allowedRole) {
+          setMessage("Your terms are confirmed. Your partner must now review them from their own account. You can close this flow; your progress is saved.");
+          return;
+        }
+      }
     }
     setMessage("");
   }
@@ -197,6 +212,13 @@ export default function PromiseFlow({
   ];
   return (
     <div className="flow">
+      {allowedRole && (
+        <div className="notice positive">
+          <ShieldCheck size={18} />
+          Signed in as {d.people[allowedRole].name}. Only your account can give
+          your approvals. Your partner completes their part on their own device.
+        </div>
+      )}
       <div className="flow-top">
         <button
           className="btn ghost"
@@ -240,7 +262,11 @@ export default function PromiseFlow({
           </div>
           <div className="two-col">
             {roles.map((role) => (
-              <section className="card" key={role}>
+              <fieldset
+                className="card person-fieldset"
+                key={role}
+                disabled={Boolean(allowedRole && role !== allowedRole)}
+              >
                 <span className={`avatar ${role}`}>
                   {role === "employer" ? "E" : "W"}
                 </span>
@@ -307,7 +333,7 @@ export default function PromiseFlow({
                   )}{" "}
                   {d.consents[role] ? "Consent given" : "I agree to recording"}
                 </button>
-              </section>
+              </fieldset>
             ))}
           </div>
           <div className="flow-bottom">
@@ -334,7 +360,11 @@ export default function PromiseFlow({
           </div>
           <div className="two-col">
             {roles.map((role) => (
-              <section className="card" key={role}>
+              <fieldset
+                className="card person-fieldset"
+                key={role}
+                disabled={Boolean(allowedRole && role !== allowedRole)}
+              >
                 <h3>{role === "worker" ? "Worker" : "Employer"}</h3>
                 <VoiceInput
                   lang={d.people[role].language}
@@ -369,7 +399,7 @@ export default function PromiseFlow({
                   lang={d.people[role].language}
                   label="Hear the name"
                 />
-              </section>
+              </fieldset>
             ))}
           </div>
           <div className="flow-bottom">
@@ -408,6 +438,7 @@ export default function PromiseFlow({
               <button
                 key={role}
                 className={d.role === role ? "active" : ""}
+                disabled={Boolean(allowedRole && role !== allowedRole)}
                 onClick={() => set({ role })}
               >
                 <span className={`avatar small ${role}`}>
@@ -812,6 +843,7 @@ export default function PromiseFlow({
               )}
               <button
                 className="text-button"
+                disabled={Boolean(allowedRole)}
                 onClick={() =>
                   set({ role: d.role === "worker" ? "employer" : "worker" })
                 }
@@ -880,7 +912,11 @@ export default function PromiseFlow({
           )}
           <div className="two-col">
             {roles.map((role) => (
-              <section className="card" key={role}>
+              <fieldset
+                className="card person-fieldset"
+                key={role}
+                disabled={Boolean(allowedRole && role !== allowedRole)}
+              >
                 <span className={`avatar ${role}`}>
                   {d.people[role].name[0]}
                 </span>
@@ -958,7 +994,7 @@ export default function PromiseFlow({
                     </div>
                   </>
                 )}
-              </section>
+              </fieldset>
             ))}
           </div>
           {message && <p className="notice">{message}</p>}

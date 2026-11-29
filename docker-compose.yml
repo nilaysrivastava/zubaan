@@ -1,0 +1,18 @@
+services:
+  zubaan:
+    build: .
+    ports:
+      - "3001:3001"
+    environment:
+      ALLOW_LOCAL_ACCOUNTS: "true"
+      COOKIE_SECURE: "false"
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4.1-mini}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v4}
+    volumes:
+      - receipt-data:/app/data
+    restart: unless-stopped
+volumes:
+  receipt-data:
