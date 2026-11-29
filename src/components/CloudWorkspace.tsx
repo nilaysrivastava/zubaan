@@ -43,7 +43,7 @@ import { Receipt } from "../App";
 import Modal from "./Modal";
 import VoiceInput, { Listen } from "./VoiceInput";
 import { summary } from "../lib/language";
-import { setAudioScope } from "../lib/storage";
+import { playAudio, setAudioScope } from "../lib/storage";
 import { parseLogSpeech } from "../lib/understand";
 type Row = CloudRow & { actorRole: Role; inviteEmail?: string | null };
 export default function CloudWorkspace() {
@@ -443,6 +443,14 @@ export default function CloudWorkspace() {
                 </p>
               </section>
             )}
+            <section className="card">
+              <div className="section-title"><div><p className="eyebrow">REPORTED RECEIPTS</p><h2>Income across your households</h2></div><Wallet /></div>
+              <p>Only amounts the worker reported receiving. These are shared records, not bank-verified transactions.</p>
+              <strong className="pay-total">{currency(rows.reduce((total, row) => total + (row.payload.record?.payments ?? []).reduce((sum, payment) => sum + payment.amount, 0), 0))}</strong>
+              <div className="timeline">
+                {rows.flatMap(row => (row.payload.record?.payments ?? []).map(payment => <div key={`${row.id}-${payment.month}`}><span /><strong>{payment.month} · {currency(payment.amount)}</strong><p>{row.payload.record!.people.worker.name} &amp; {row.payload.record!.people.employer.name} · {payment.status.replaceAll("_", " ")}</p></div>))}
+              </div>
+            </section>
             <section className="cloud-privacy-strip">
               <ShieldCheck />
               <div>
@@ -854,6 +862,13 @@ export default function CloudWorkspace() {
                   onLang={setReceiptLang}
                 />
                 <div className="receipt-actions">
+                  <button className="btn secondary" onClick={async () => {
+                    try {
+                      const first = await playAudio(`${v.id}/final/worker`);
+                      const second = await playAudio(`${v.id}/final/employer`);
+                      if (!first || !second) setError("One or both approvals have no recorded clip. Tapped approvals do not create audio.");
+                    } catch { setError("Could not play the private recording. Check your connection and try again."); }
+                  }}><Volume2 size={18} /> Play original approvals</button>
                   <button
                     className="btn secondary"
                     onClick={() => window.print()}

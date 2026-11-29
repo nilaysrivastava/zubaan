@@ -26,7 +26,8 @@ import {
   emptyTerms,
 } from "../lib/types";
 import { allConfirmed, changeTerm, sameValue, validTerms } from "../lib/rules";
-import { extractConservative } from "../lib/extract";
+import { classifyReply } from "../lib/understand";
+import { normaliseNumbers, extractConservative } from "../lib/extract";
 import { apiFetch } from "../lib/http";
 import { demoTerms } from "../lib/seed";
 import { languages, t, readTerm, summary } from "../lib/language";
@@ -187,16 +188,22 @@ export default function PromiseFlow({
     setCustom("");
   }
   function response(text: string, final = false) {
-    if (/\b(no|nahi|illa|galat)\b|नहीं|ಇಲ್ಲ/i.test(text)) {
+    const reply = classifyReply(text);
+    if (reply === "no") {
       if (final) {
         set({ step: 3, index: 0, final: { worker: "", employer: "" } });
         setMessage(
           "Choose the term to change. Your earlier terms are preserved.",
         );
-      } else setMessage("Not confirmed. Use “Change this term” below.");
+      } else {
+        const numbers = normaliseNumbers(text).match(/\b\d+(?:\.\d+)?\b/g);
+        if (numericKeys.includes(key) && numbers?.length === 1) {
+          resolve(Number(numbers[0]));
+        } else setMessage("Not confirmed. Use “Change this term” below.");
+      }
       return;
     }
-    if (!/\b(yes|haan|han|sari|okay|ok|agree|theek)\b|हाँ|ಹೌದು|ಸರಿ/i.test(text)) {
+    if (reply !== "yes") {
       setMessage("Please say yes / haan / sari, or no / nahi / illa.");
       return;
     }
@@ -648,6 +655,11 @@ export default function PromiseFlow({
                 <span className="muted">{person.name}’s turn</span>
               </div>
               <h3>{labels[key]}</h3>
+              <details className="notice">
+                <summary>Review the original words</summary>
+                <p>These are the complete speaking turns, not verified quotations for this individual term. Check the proposed value before approving.</p>
+                {roles.map(role => <div key={role}><strong>{d.people[role].name}</strong><blockquote>{d.transcripts[role] || "No transcript recorded. This value may have been entered manually."}</blockquote></div>)}
+              </details>
               {mismatch ? (
                 <>
                   <div className="mismatch-values">

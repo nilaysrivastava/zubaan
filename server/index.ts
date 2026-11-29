@@ -33,6 +33,7 @@ app.use(
     },
   }),
 );
+app.use("/api", (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 app.use(express.json({ limit: "128kb" }));
 app.use(cookieParser());
 app.use("/api/auth", auth);
@@ -301,6 +302,10 @@ app.use(
       error:
         err instanceof multer.MulterError
           ? "Audio is too large. Keep turns under 30 seconds."
+          : err instanceof SyntaxError
+            ? "Invalid JSON request."
+            : "code" in err
+              ? "The record service could not complete this request. Try again shortly."
           : err instanceof z.ZodError
             ? "Some fields are invalid. Check the form and try again."
             : err.message || "Request could not be processed.",

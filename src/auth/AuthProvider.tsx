@@ -71,7 +71,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     let alive = true;
     setLoading(true);
     fetch("/api/config", { signal: AbortSignal.timeout(15000) })
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw Error("UNCONFIGURED"); return r.json(); })
       .then(async (config) => {
         if (!alive) return;
         setCloudReady(config.accounts);
@@ -84,7 +84,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
             const data = await api<{ user: Identity; csrfToken: string }>(
               "/api/auth/session",
             );
-            if (alive) {
+            if (alive && !sessionStorage.getItem("zubaan-demo-identity")) {
               setUser(data.user);
               setCsrfToken(data.csrfToken);
             }
@@ -94,9 +94,9 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         }
         if (config.accounts) setError("");
       })
-      .catch(() => {
+      .catch((e) => {
         if (alive)
-          setError(
+          setError(e.message === "UNCONFIGURED" ? "Private cloud accounts are not connected in this deployment yet. The isolated demo is ready to explore." :
             "The free server may be waking up. Demo accounts work immediately; retry cloud connection shortly.",
           );
       })

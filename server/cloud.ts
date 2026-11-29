@@ -246,16 +246,7 @@ cloud.get(
     });
   }),
 );
-cloud.delete(
-  "/:id",
-  safe(async (req, res) => {
-    const row = await getRow(req.params.id as string, res.locals.user.id);
-    await query("DELETE FROM zb_receipts WHERE promise_id=$1", [row.id]);
-    await query("DELETE FROM zb_audio WHERE promise_id=$1", [row.id]);
-    await query("DELETE FROM zb_promises WHERE id=$1", [row.id]);
-    res.json({ deleted: true });
-  }),
-);
+// Shared records cannot be erased unilaterally by either participant.
 const audio = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 4 * 1024 * 1024, files: 1 },

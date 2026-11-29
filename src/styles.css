@@ -4750,3 +4750,9 @@ details > p {
     display: none;
   }
 }
+
+@media print {
+  .cloud-header, .cloud-status, .cloud-nav, .cloud-main > .btn,
+  .cloud-main > .notice, .cloud-invite, .cloud-main .receipt-actions { display: none !important; }
+  .cloud-main { max-width: none; padding: 0; margin: 0; }
+}

@@ -75,6 +75,12 @@ afterAll(async () => {
   rmSync(directory, { recursive: true, force: true });
 });
 describe("accounts, sessions and private records", () => {
+  it("does not echo credentials from malformed JSON", async () => {
+    const r = await fetch(base + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"password":"secret-marker" broken' });
+    expect(r.status).toBe(400);
+    expect(await r.text()).not.toContain("secret-marker");
+    expect(r.headers.get("cache-control")).toBe("no-store");
+  });
   it("denies anonymous cloud access", async () =>
     expect((await call("/api/cloud")).r.status).toBe(401));
   it("enforces strong passwords and reserved sandbox names", async () => {
