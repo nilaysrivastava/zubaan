@@ -34,6 +34,6 @@ Vercel serves the frontend; Render runs the free API and a private PostgreSQL da
 
 ## Implemented upgrade and remaining evidence
 
-Implemented: separate signup/login; public isolated demo accounts; CSRF-protected sessions; independent account approvals; intended-user expiring invitations; revision conflict handling; private cloud recordings; conservative date/reply parsing; guided story; Easy View; responsive authentication; cloud JSON export; exact Docker filename. 57 tests and a production build pass locally.
+Implemented: separate signup/login; public isolated demo accounts; CSRF-protected sessions; independent account approvals; intended-user expiring invitations; revision conflict handling; private cloud recordings; conservative date/reply parsing; guided story; Easy View; responsive authentication; cloud JSON export; exact Docker filename. 58 tests and a production build pass locally.
 
 Native-reviewed translations, live transcription with provider keys, real noisy-device trials, automated password recovery and long-term hosting remain future work. The conservative parser is intentionally limited; no model accuracy or field results are claimed.

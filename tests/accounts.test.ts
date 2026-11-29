@@ -258,6 +258,26 @@ describe("accounts, sessions and private records", () => {
     });
     expect(r.status).toBe(401);
   });
+  it("seals only after two independent authenticated approvals and preserves the shared record", async () => {
+    async function save(session: Session, edit: (draft: any) => void) {
+      const draft = structuredClone(row.payload.draft); edit(draft);
+      const result = await call(`/api/cloud/${row.id}/command`, { revision: row.revision, command: { kind: "draft", draft } }, session);
+      expect(result.r.status, JSON.stringify(result.data)).toBe(200); row = result.data;
+    }
+    await save(employer, d => { d.consents.employer = new Date().toISOString(); });
+    await save(worker, d => { d.terms.monthly_pay = 6000; });
+    await save(worker, d => { d.confirmations.worker.monthly_pay = { value: 6000, at: new Date().toISOString() }; });
+    await save(employer, d => { d.confirmations.employer.monthly_pay = { value: 6000, at: new Date().toISOString() }; });
+    await save(worker, d => { d.final.worker = new Date().toISOString(); });
+    expect((await call(`/api/cloud/${row.id}/command`, { revision: row.revision, command: { kind: "seal" } }, worker)).r.status).toBe(400);
+    await save(employer, d => { d.final.employer = new Date().toISOString(); });
+    const sealed = await call(`/api/cloud/${row.id}/command`, { revision: row.revision, command: { kind: "seal" } }, employer);
+    expect(sealed.r.status).toBe(200); row = sealed.data;
+    expect(row.payload.record.versions[0].terms.monthly_pay).toBe(6000);
+    expect((await call(`/api/cloud/${row.id}`, undefined, worker, "DELETE")).r.status).toBe(404);
+    expect((await call(`/api/cloud/${row.id}/export`, undefined, employer)).data.promise.versions).toHaveLength(1);
+    expect((await call(`/api/cloud/${row.id}/export`, undefined, outsider)).r.status).toBe(403);
+  });
   it("invalidates server-side sessions at logout", async () => {
     expect((await call("/api/auth/logout", {}, worker)).r.status).toBe(200);
     expect((await call("/api/cloud", undefined, worker)).r.status).toBe(401);

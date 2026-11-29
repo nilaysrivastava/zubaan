@@ -238,9 +238,11 @@ cloud.get(
   "/:id/export",
   safe(async (req, res) => {
     const row = await getRow(req.params.id as string, res.locals.user.id);
+    const clips = await query<{ clip_key: string; mime_type: string; audio: Buffer }>("SELECT clip_key,mime_type,audio FROM zb_audio WHERE promise_id=$1", [row.id]);
     res.setHeader("Cache-Control", "no-store");
     res.json({
       exportedAt: new Date().toISOString(),
+      audio: clips.rows.map(clip => ({ key: clip.clip_key, mime: clip.mime_type, base64: Buffer.from(clip.audio).toString("base64") })),
       promise: row.payload.record,
       draft: row.payload.draft,
     });

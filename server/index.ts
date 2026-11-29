@@ -285,6 +285,7 @@ app.delete("/api/receipts/:id", async (req, res) => {
   );
   res.status(result.rowCount ? 204 : 404).end();
 });
+app.use("/api", (_req, res) => { res.status(404).json({ error: "API endpoint not found." }); });
 if (existsSync("dist")) {
   app.use(express.static("dist"));
   app.get("/{*splat}", (_req, res) =>

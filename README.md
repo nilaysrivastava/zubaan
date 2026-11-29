@@ -79,7 +79,7 @@ No daily prorating, statutory payroll compliance, biometric verification, real m
 
 ## Validation and submission
 
-`npm run check`: **57 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite; verify the deployed PostgreSQL configuration separately.
+`npm run check`: **58 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite; verify the deployed PostgreSQL configuration separately.
 
 [Original product review](docs/PRODUCT-REVIEW.md) describes the earlier prototype; [upgrade review](docs/UPGRADE-REVIEW.md) supersedes its authentication/storage limitations. [Demo script](docs/DEMO.md) and [design system](design-system/zubaan/MASTER.md) are included.
 

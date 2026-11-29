@@ -322,12 +322,13 @@ export default function CloudWorkspace() {
         </div>
         <button className="btn secondary" onClick={async () => {
           try {
-            const records = await Promise.all(rows.map(row => api(`/api/cloud/${row.id}/export`)));
+            const records = [];
+            for (const row of active ? [active] : rows) records.push(await api(`/api/cloud/${row.id}/export`));
             const url = URL.createObjectURL(new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), records }, null, 2)], { type: "application/json" }));
             const link = document.createElement("a"); link.href = url; link.download = "zubaan-records.json"; link.click(); URL.revokeObjectURL(url);
             setStatus("Your records have been exported. Store the file privately.");
           } catch (e) { setError((e as Error).message); }
-        }} disabled={!rows.length}><Download size={17} /> Export my records</button>
+        }} disabled={!rows.length}><Download size={17} /> {active ? "Export this promise + audio" : "Export my records + audio"}</button>
         {error && (
           <p className="notice danger" role="alert">
             {error}
