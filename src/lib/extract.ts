@@ -1,0 +1,127 @@
+import { emptyTerms, type Terms, type TermKey } from "./types";
+// Deliberately conservative fallback: extracts only explicit, supported phrases.
+// All values remain unconfirmed until each participant hears and approves them.
+export function normaliseNumbers(input: string) {
+  let s = input
+    .toLowerCase()
+    .replace(/[०-९]/g, (c) => String("०१२३४५६७८९".indexOf(c)))
+    .replace(/[೦-೯]/g, (c) => String("೦೧೨೩೪೫೬೭೮೯".indexOf(c)));
+  const phrases: Record<string, string> = {
+    "six thousand": "6000",
+    "chhe hazaar": "6000",
+    "छह हजार": "6000",
+    "aaru saavira": "6000",
+    "ಆರು ಸಾವಿರ": "6000",
+    "six thousand five hundred": "6500",
+    "two hundred": "200",
+    "one hundred fifty": "150",
+    डेढ़: "1.5",
+    dedh: "1.5",
+    dhai: "2.5",
+    ढाई: "2.5",
+    three: "3",
+    four: "4",
+    two: "2",
+    five: "5",
+    six: "6",
+    seven: "7",
+    ten: "10",
+    do: "2",
+    teen: "3",
+    chaar: "4",
+    naalku: "4",
+    mooru: "3",
+    eradu: "2",
+    ಎರಡು: "2",
+    ಮೂರು: "3",
+    ನಾಲ್ಕು: "4",
+  };
+  for (const [a, b] of Object.entries(phrases).sort(
+    (a, b) => b[0].length - a[0].length,
+  ))
+    s = s.replace(new RegExp(`(?<![\\p{L}])${a}(?![\\p{L}])`, "gu"), b);
+  return s
+    .replace(/(\d),(?=\d{3})/g, "$1")
+    .replace(/(\d+(?:\.\d+)?)\s*k\b/g, (_, n) => String(Number(n) * 1000));
+}
+export function extractConservative(input: string): {
+  terms: Terms;
+  unclear: string[];
+} {
+  const s = normaliseNumbers(input);
+  const terms = emptyTerms();
+  const put = (k: TermKey, re: RegExp) => {
+    const m = s.match(re);
+    if (m) terms[k] = Number(m[1]);
+  };
+  put(
+    "monthly_pay",
+    /(?:salary|pay|sambala|सैलरी|वेतन|ಸಂಬಳ)\s*(?:is|of|hai|ಹಣ)?\s*(?:rs\.?|₹)?\s*(\d+(?:\.\d+)?)/,
+  );
+  if (terms.monthly_pay === null)
+    put(
+      "monthly_pay",
+      /(\d+(?:\.\d+)?)\s*(?:rupees|rupaye|रुपये|ರೂಪಾಯಿ)?\s*(?:per month|a month|monthly|mahina|महीना)/,
+    );
+  put(
+    "paid_leaves_per_month",
+    /(\d+(?:\.\d+)?)\s*(?:paid leaves?|paid chhutti|paid raje|ವೇತನ ಸಹಿತ ರಜೆ)/,
+  );
+  put(
+    "leave_deduction_per_day",
+    /(?:deduct(?:ion)?|kat(?:ega)?|कटेगा)\s*(?:of|is)?\s*(?:₹|rs)?\s*(\d+(?:\.\d+)?)/,
+  );
+  put(
+    "extra_work_rate",
+    /(?:extra work|extra kelasa)\s*(?:pay|rate|is|at|ke)?\s*(?:₹|rs)?\s*(\d+(?:\.\d+)?)/,
+  );
+  put(
+    "pay_date",
+    /(?:payday|salary date|paid on|salary on|pay on)\s*(?:the)?\s*(\d{1,2})/,
+  );
+  const time = s.match(
+    /(?:from|subah|ಬೆಳಗ್ಗೆ)\s*(\d{1,2})(?::(\d{2}))?\s*(?:am|baje)?\s*(?:to|se|ರಿಂದ|–|-)\s*(\d{1,2})(?::(\d{2}))?/,
+  );
+  if (time && Number(time[1]) < 24 && Number(time[3]) < 24) {
+    terms.start_time = `${time[1].padStart(2, "0")}:${time[2] ?? "00"}`;
+    terms.end_time = `${time[3].padStart(2, "0")}:${time[4] ?? "00"}`;
+  }
+  const tasks: string[] = [];
+  if (/cook|khana|खाना|ಅಡುಗೆ/.test(s)) tasks.push("Cooking");
+  if (/clean|safai|सफाई|ಸ್ವಚ್ಛ/.test(s)) tasks.push("Cleaning");
+  if (/bartan|dishes|बर्तन/.test(s)) tasks.push("Dishes");
+  if (tasks.length) terms.tasks = tasks;
+  const weekdays = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
+  for (const day of weekdays)
+    if (
+      new RegExp(
+        `${day.toLowerCase()}\\s*(?:off|chhutti|holiday)|(?:off on)\\s*${day.toLowerCase()}`,
+      ).test(s)
+    )
+      terms.weekly_off = day;
+  if (/mon(?:day)?\s*(?:to|-)\s*sat(?:urday)?/.test(s))
+    terms.days = "Monday–Saturday";
+  const date = s.match(
+    /(?:start(?:ing)?(?: date)?|begins?)\s*(?:on|is)?\s*(\d{4}-\d{2}-\d{2})/,
+  );
+  if (date) terms.start_date = date[1];
+  return {
+    terms,
+    unclear: [
+      ...(/sometimes|kabhi|ಕಡೆ/.test(s)
+        ? ["How often is the extra work expected?"]
+        : []),
+      ...(Object.values(terms).every((v) => v === null)
+        ? ["No supported terms were clearly heard. Add individual terms below."]
+        : []),
+    ],
+  };
+}
