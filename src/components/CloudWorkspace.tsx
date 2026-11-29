@@ -366,7 +366,7 @@ export default function CloudWorkspace() {
         )}
         {!active ? (
           <>
-            <section className="cloud-welcome">
+            <section className={`cloud-welcome ${rows.length ? "has-records" : ""}`}>
               <div>
                 <p className="eyebrow">YOUR VOICE. YOUR APPROVAL.</p>
                 <h1>

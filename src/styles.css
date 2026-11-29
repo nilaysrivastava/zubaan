@@ -4756,3 +4756,11 @@ details > p {
   .cloud-main > .notice, .cloud-invite, .cloud-main .receipt-actions { display: none !important; }
   .cloud-main { max-width: none; padding: 0; margin: 0; }
 }
+
+/* Returning mobile users should reach their promises before the welcome art. */
+@media (max-width: 640px) {
+  .cloud-welcome.has-records { padding: 22px; }
+  .cloud-welcome.has-records .cloud-welcome-art { display: none; }
+  .cloud-welcome.has-records h1 { font-size: 31px; margin: 12px 0 18px; }
+  .cloud-welcome.has-records > div > p:not(.eyebrow) { display: none; }
+}
