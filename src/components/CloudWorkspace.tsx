@@ -45,8 +45,15 @@ import VoiceInput, { Listen } from "./VoiceInput";
 import { summary } from "../lib/language";
 import { playAudio, setAudioScope } from "../lib/storage";
 import { parseLogSpeech } from "../lib/understand";
+import { reportedIncome } from "../agent/model";
 type Row = CloudRow & { actorRole: Role; inviteEmail?: string | null };
-export default function CloudWorkspace() {
+export default function CloudWorkspace({
+  initialTarget,
+  registerBeforeLeave,
+}: {
+  initialTarget?: import("../lib/navigation").RecordTarget;
+  registerBeforeLeave?: (callback: (() => Promise<boolean>) | null) => void;
+} = {}) {
   const { user, signout } = useAuth();
   const [receiptLang, setReceiptLang] = useState(user?.language ?? "en-IN");
   const [rows, setRows] = useState<Row[]>([]),
@@ -70,6 +77,38 @@ export default function CloudWorkspace() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [selected, view]);
+  const appliedTarget = useRef<unknown>(null);
+  useEffect(() => {
+    if (!initialTarget || appliedTarget.current === initialTarget) return;
+    if (initialTarget.section === "income") {
+      setSelected(null);
+      setView("home");
+      appliedTarget.current = initialTarget;
+      return;
+    }
+    if (!rows.some((r) => r.id === initialTarget.rowId)) return;
+    setSelected(initialTarget.rowId!);
+    setView(initialTarget.section);
+    if (initialTarget.month) setMonth(initialTarget.month);
+    appliedTarget.current = initialTarget;
+  }, [initialTarget, rows]);
+  useEffect(() => {
+    const targetId =
+      initialTarget?.section === "income"
+        ? "cloud-income"
+        : initialTarget?.entryId
+          ? "entry-" + initialTarget.entryId
+          : null;
+    if (!targetId) return;
+    const timer = setTimeout(
+      () =>
+        document
+          .getElementById(targetId)
+          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+      100,
+    );
+    return () => clearTimeout(timer);
+  }, [initialTarget, view, rows.length]);
   const active = rows.find((r) => r.id === selected);
   const rowRef = useRef<Row | undefined>(active);
   rowRef.current = active;
@@ -129,6 +168,17 @@ export default function CloudWorkspace() {
   useEffect(() => {
     setAudioScope(active?.id ?? null);
   }, [active?.id]);
+  useEffect(() => {
+    registerBeforeLeave?.(async () => {
+      if (timer.current) clearTimeout(timer.current);
+      for (let n = 0; saving.current && n < 100; n++)
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      if (saving.current) return false;
+      await flush();
+      return !latest.current && !saving.current && !conflict.current;
+    });
+    return () => registerBeforeLeave?.(null);
+  }, [registerBeforeLeave]);
   async function flush() {
     if (saving.current || !latest.current || conflict.current) return;
     const row = rowRef.current;
@@ -366,7 +416,9 @@ export default function CloudWorkspace() {
         )}
         {!active ? (
           <>
-            <section className={`cloud-welcome ${rows.length ? "has-records" : ""}`}>
+            <section
+              className={`cloud-welcome ${rows.length ? "has-records" : ""}`}
+            >
               <div>
                 <p className="eyebrow">YOUR VOICE. YOUR APPROVAL.</p>
                 <h1>
@@ -479,7 +531,7 @@ export default function CloudWorkspace() {
               </section>
             )}
             {!status.startsWith("Loading") && (
-              <section className="card">
+              <section id="cloud-income" className="card">
                 <div className="section-title">
                   <div>
                     <p className="eyebrow">REPORTED RECEIPTS</p>
@@ -493,33 +545,30 @@ export default function CloudWorkspace() {
                 </p>
                 <strong className="pay-total">
                   {currency(
-                    rows.reduce(
-                      (total, row) =>
-                        total +
-                        (row.payload.record?.payments ?? []).reduce(
-                          (sum, payment) => sum + payment.amount,
-                          0,
-                        ),
+                    reportedIncome(rows).reduce(
+                      (total, payment) => total + payment.amount,
                       0,
                     ),
                   )}
                 </strong>
                 <div className="timeline">
-                  {rows.flatMap((row) =>
-                    (row.payload.record?.payments ?? []).map((payment) => (
-                      <div key={`${row.id}-${payment.month}`}>
-                        <span />
-                        <strong>
-                          {payment.month} · {currency(payment.amount)}
-                        </strong>
-                        <p>
-                          {row.payload.record!.people.worker.name} &amp;{" "}
-                          {row.payload.record!.people.employer.name} ·{" "}
-                          {payment.status.replaceAll("_", " ")}
-                        </p>
-                      </div>
-                    )),
-                  )}
+                  {rows
+                    .filter((row) => row.actorRole === "worker")
+                    .flatMap((row) =>
+                      (row.payload.record?.payments ?? []).map((payment) => (
+                        <div key={`${row.id}-${payment.month}`}>
+                          <span />
+                          <strong>
+                            {payment.month} · {currency(payment.amount)}
+                          </strong>
+                          <p>
+                            {row.payload.record!.people.worker.name} &amp;{" "}
+                            {row.payload.record!.people.employer.name} ·{" "}
+                            {payment.status.replaceAll("_", " ")}
+                          </p>
+                        </div>
+                      )),
+                    )}
                 </div>
               </section>
             )}
@@ -737,7 +786,11 @@ export default function CloudWorkspace() {
                 <h2>Every day has a voice.</h2>
                 <p>New entries stay pending until the other person responds.</p>
                 {[...p.entries].reverse().map((e) => (
-                  <div className="activity-row" key={e.id}>
+                  <div
+                    id={"entry-" + e.id}
+                    className={`activity-row ${initialTarget?.entryId === e.id ? "is-focused-entry" : ""}`}
+                    key={e.id}
+                  >
                     <span
                       className={`stat-icon ${e.status === "disputed" ? "red" : e.status === "pending" ? "amber" : "green"}`}
                     >

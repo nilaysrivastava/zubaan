@@ -70,6 +70,11 @@ import {
   type AgentRow,
 } from "./model";
 import useAgentSpeech from "./useAgentSpeech";
+import WorkspaceHeader from "../components/WorkspaceHeader";
+import Modal from "../components/Modal";
+import OutcomeCard from "./OutcomeCard";
+import { commandOutcome } from "./outcome";
+import type { RecordTarget } from "../lib/navigation";
 import type { AiCapabilities, AiUnderstanding } from "./ai-types";
 import { aiMayInterpret, proposalIntent } from "./ai-intent";
 
@@ -112,6 +117,12 @@ type Card = {
   lines?: string[];
   tone?: "pay" | "confirm" | "success" | "waiting";
   link?: string;
+  destination?: RecordTarget;
+  actionLabel?: string;
+  outcome?: {
+    rowId: string;
+    command: { kind: string; entryId?: string; month?: string };
+  };
 };
 const copy = {
   "en-IN": {
@@ -194,8 +205,12 @@ const readableMonth = (month: string) =>
   });
 export default function VoiceWorkspace({
   onExplore,
+  active = true,
+  preferencesRequest = 0,
 }: {
-  onExplore: () => void;
+  onExplore: (target?: RecordTarget) => void;
+  active?: boolean;
+  preferencesRequest?: number;
 }) {
   const { user, signout } = useAuth();
   const demo = Boolean(user?.isDemo);
@@ -230,6 +245,7 @@ export default function VoiceWorkspace({
   const [aiConfig, setAiConfig] = useState<AiCapabilities | null>(null);
   const [cloudAi, setCloudAi] = useState(false);
   const [voiceChoice, setVoiceChoice] = useState(false);
+  const [preferences, setPreferences] = useState(false);
   const [voiceConnecting, setVoiceConnecting] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -255,6 +271,21 @@ export default function VoiceWorkspace({
     )
       setVoiceChoice(true);
   }, [speech.notice, aiConfig?.speech, cloudAi]);
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (wasActive.current === active) return;
+    wasActive.current = active;
+    if (!active) {
+      speech.stop();
+      setVoiceChoice(false);
+    } else if (demo) {
+      local.current = loadStore();
+      setRows(demoRows(local.current, demoRole, rowsRef.current));
+    } else void refresh();
+  }, [active]);
+  useEffect(() => {
+    if (preferencesRequest > 0) setPreferences(true);
+  }, [preferencesRequest]);
   const c = copy[language];
   const tr = (en: string, hi: string, kn: string) =>
     language === "hi-IN" ? hi : language === "kn-IN" ? kn : en;
@@ -415,8 +446,13 @@ export default function VoiceWorkspace({
           { kind: "idle" },
           {
             title: "Your part is done",
-            lines: ["Waiting for your partner’s own answers."],
+            lines: [
+              "Your own approvals are saved.",
+              "Waiting for your partner’s own answers.",
+            ],
             tone: "waiting",
+            destination: { rowId: row.id, section: "draft" },
+            actionLabel: "View agreement progress",
           },
         );
     } else
@@ -642,6 +678,8 @@ export default function VoiceWorkspace({
           value: pay.due === null ? "Not agreed" : currency(pay.due),
           lines,
           tone: "pay",
+          destination: { rowId: row.id, section: "payday", month: workMonth },
+          actionLabel: "View pay record",
         },
       );
       return;
@@ -877,29 +915,26 @@ export default function VoiceWorkspace({
         reviewNext(updated);
         return;
       }
-      if (action.command.kind === "seal") {
-        say(
-          "Your shared promise is saved. Both people independently approved it. You can ask about pay or open your receipt.",
-          { kind: "idle" },
-          {
-            title: "A promise, kept",
-            lines: [`With ${labelFor(updated)}`, "Both sides confirmed"],
-            tone: "success",
-          },
-        );
-        return;
-      }
+      const completedCommand = {
+        ...action.command,
+        ...(action.command.kind === "entry"
+          ? { entryId: updated.payload.record?.entries.at(-1)?.id }
+          : {}),
+      };
+      const result = commandOutcome(updated, completedCommand);
       say(
-        action.command.kind === "entry"
-          ? "Saved as pending. Your partner must respond before this changes pay."
-          : action.command.kind === "respond"
-            ? "Your answer is saved. Pending and disputed entries are never silently included in pay."
-            : "Your payment report is saved. No money was transferred.",
+        action.command.kind === "seal"
+          ? "Your shared promise is saved. Both people independently approved it."
+          : action.command.kind === "entry"
+            ? "Saved as pending. Your partner must respond before this changes pay."
+            : action.command.kind === "respond"
+              ? "Your answer is saved in the shared record."
+              : "Your payment report is saved. No money was transferred.",
         { kind: "idle" },
         {
-          title: "Saved",
-          lines: [`With ${labelFor(updated)}`],
+          title: result?.title ?? "Saved",
           tone: "success",
+          outcome: { rowId: updated.id, command: completedCommand },
         },
       );
       return;
@@ -916,6 +951,8 @@ export default function VoiceWorkspace({
         { kind: "idle" },
         {
           title: `Invitation for ${action.username}`,
+          destination: { rowId: row.id, section: "draft" },
+          actionLabel: "View invitation progress",
           link,
           lines: [
             "Expires after seven days.",
@@ -942,6 +979,8 @@ export default function VoiceWorkspace({
         { kind: "idle" },
         {
           title: "Read-only receipt",
+          destination: { rowId: row.id, section: "receipt" },
+          actionLabel: "View shared promise",
           link: `${location.origin}/?receipt=${result.id}#token=${result.token}`,
           lines: [
             "Anyone with this link can read the names and terms.",
@@ -965,9 +1004,22 @@ export default function VoiceWorkspace({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       say(
-        "Your copy has been downloaded. Keep it private.",
+        "Your private copy is ready and the download has started. Keep it private.",
         { kind: "idle" },
-        { title: "Your copy is ready", tone: "success" },
+        {
+          title: "Your copy is ready",
+          lines: [
+            "File: zubaan-private-promise.json",
+            "Includes your saved promise and available recordings.",
+            "Check your browser downloads if the file has not appeared.",
+          ],
+          tone: "success",
+          destination: {
+            rowId: row.id,
+            section: row.payload.record ? "receipt" : "draft",
+          },
+          actionLabel: "Back to this promise",
+        },
       );
     }
   }
@@ -1107,7 +1159,7 @@ export default function VoiceWorkspace({
       }
       if (intent.kind === "records") {
         speech.stop();
-        onExplore();
+        openRecords();
         return;
       }
       if (intent.kind === "signout") {
@@ -1443,8 +1495,8 @@ export default function VoiceWorkspace({
             { kind: "idle" },
             {
               title: "A promise, kept",
-              lines: [`With ${labelFor(sealed)}`],
               tone: "success",
+              outcome: { rowId: sealed.id, command: { kind: "seal" } },
             },
           );
         } else reviewNext(updated);
@@ -1476,6 +1528,8 @@ export default function VoiceWorkspace({
           { kind: "idle" },
           {
             title: "Reported income",
+            destination: { section: "income" },
+            actionLabel: "View income records",
             value: currency(total),
             lines: payments
               .slice(-5)
@@ -1571,225 +1625,182 @@ export default function VoiceWorkspace({
           ];
   const confirming = ["confirm", "review", "final"].includes(dialog.kind);
   const choices = dialog.kind === "choose" ? dialog.choices : [];
+  const resultRow = card?.outcome
+    ? rows.find((r) => r.id === card.outcome!.rowId)
+    : undefined;
+  const outcome =
+    resultRow && card?.outcome
+      ? commandOutcome(resultRow, card.outcome.command)
+      : null;
+  const hasResult = Boolean(outcome || (card && dialog.kind === "idle"));
+  function openRecords(target?: RecordTarget) {
+    speech.stop();
+    setVoiceChoice(false);
+    if (dialogRef.current.kind !== "idle") {
+      setDialog({ kind: "idle" });
+      setCard(null);
+      setReply({ text: "", turn: 0 });
+      setHeard("");
+    }
+    onExplore(demo ? { section: "overview", ...target, demoRole } : target);
+  }
+  function resetConversation() {
+    speech.stop();
+    say("");
+    setHeard("");
+    setText("");
+  }
+  function startVoice() {
+    if (speech.enabled) {
+      speech.stop();
+      return;
+    }
+    if (cloudAi && aiConfig?.speech) {
+      speech.start("cloud");
+      return;
+    }
+    if (aiConfig) {
+      if (aiConfig.speech) setVoiceChoice(true);
+      else {
+        speech.start("browser");
+      }
+      return;
+    }
+    setVoiceConnecting(true);
+    api<AiCapabilities>("/api/ai/config")
+      .then((caps) => {
+        setAiConfig(caps);
+        if (caps.speech) setVoiceChoice(true);
+        else speech.start("browser");
+      })
+      .catch(() =>
+        setNotice(
+          "The voice server may be waking up. Tap the microphone to retry, or type your request.",
+        ),
+      )
+      .finally(() => setVoiceConnecting(false));
+  }
+  const micCaption = voiceConnecting
+    ? "Connecting voice…"
+    : busy
+      ? c.thinking
+      : speech.phase === "starting"
+        ? "Opening microphone…"
+        : speech.phase === "thinking"
+          ? "Transcribing…"
+          : speech.phase === "listening"
+            ? c.listening
+            : speech.phase === "speaking"
+              ? c.speaking
+              : speech.enabled
+                ? "Voice session on"
+                : c.speak;
+  const micControl = (
+    <div
+      className={`agent-presence ${speech.phase} ${speech.enabled ? "engaged" : ""}`}
+    >
+      <span className="orb-ring ring-a" aria-hidden />
+      <span className="orb-ring ring-b" aria-hidden />
+      <button
+        className="voice-orb"
+        disabled={busy || voiceConnecting}
+        onClick={startVoice}
+        aria-label={speech.enabled ? c.stop : c.speak}
+        aria-pressed={speech.enabled}
+      >
+        {busy || voiceConnecting ? (
+          <Loader2 className="spin" size={32} aria-hidden />
+        ) : speech.enabled ? (
+          <Square size={27} aria-hidden />
+        ) : (
+          <Mic size={38} strokeWidth={1.5} aria-hidden />
+        )}
+        <span className="orb-glint" aria-hidden />
+      </button>
+      <span className="presence-caption" role="status">
+        {micCaption}
+      </span>
+    </div>
+  );
   return (
-    <div className="voice-world">
+    <div
+      className={`voice-world connected-voice ${reply.text ? "in-task" : "at-home"} ${hasResult ? "showing-result" : ""}`}
+    >
       <a className="skip-link" href="#voice-main">
         Skip to conversation
       </a>
-      <header className="voice-header">
-        <button
-          className="brand"
-          onClick={() => {
-            speech.stop();
-            say("");
-          }}
-          aria-label="Zubaan conversation home"
-        >
-          <span className="brand-mark">
-            <AudioLines size={23} />
-          </span>
-          <span>zubaan.</span>
-        </button>
-        <div className="voice-header-actions">
-          <label className="voice-language">
-            <span className="sr-only">Conversation language</span>
-            <select
-              value={language}
-              onChange={(e) => {
-                speech.stop();
-                setLanguage(e.target.value as Lang);
-                setDialog({ kind: "idle" });
-                setReply({ text: "", turn: 0 });
-                setCard(null);
-              }}
-            >
-              <option value="en-IN">English</option>
-              <option value="hi-IN">हिन्दी</option>
-              <option value="kn-IN">ಕನ್ನಡ</option>
-            </select>
-            <ChevronDown size={14} aria-hidden />
-          </label>
-          <button
-            className="voice-explore"
-            aria-label={c.explore}
-            onClick={() => {
-              speech.stop();
-              onExplore();
-            }}
-          >
-            <Compass size={18} aria-hidden />
-            <span>{c.explore}</span>
-            <ArrowUpRight size={15} aria-hidden />
-          </button>
-        </div>
-      </header>
+      <WorkspaceHeader
+        active="voice"
+        onTalk={() => {
+          if (!busy) resetConversation();
+        }}
+        onRecords={() => openRecords()}
+        onSettings={() => {
+          speech.stop();
+          setPreferences(true);
+        }}
+      />
       <main id="voice-main" className="conversation-main">
         <div className="voice-context">
           <span className={`voice-context-dot ${offline ? "offline" : ""}`} />
           {demo
-            ? "Fictional demo · practice safely"
+            ? "Practice space"
             : offline
-              ? "Cloud unavailable · changes need a connection"
+              ? "Reconnecting to records"
               : loading
-                ? "Connecting your private space…"
+                ? "Opening your space"
                 : "Your private space"}
           <span className="voice-context-divider">/</span>
-          <span>
-            {demo
-              ? demoRole === "worker"
-                ? "Kamla"
-                : "Mrs Sharma"
-              : user!.name}
-          </span>
+          {demo ? (demoRole === "worker" ? "Kamla" : "Mrs Sharma") : user!.name}
         </div>
         <section
           className={`conversation-stage ${reply.text ? "has-reply" : ""}`}
           aria-labelledby="conversation-heading"
+          aria-busy={busy}
         >
           <div className="conversation-intro">
             <p className="eyebrow">
-              {reply.text
-                ? c.reply
-                : "A LITTLE LESS EFFORT. A LITTLE MORE CLARITY."}
+              {hasResult
+                ? "A LITTLE MORE CLARITY."
+                : reply.text
+                  ? "LET’S GET THIS RIGHT"
+                  : "YOUR WORD. TAKEN CARE OF."}
             </p>
-            <h1 id="conversation-heading">{reply.text ? c.next : c.welcome}</h1>
+            <h1 id="conversation-heading">
+              {hasResult
+                ? "Here’s where things stand."
+                : reply.text
+                  ? "One step at a time."
+                  : c.welcome}
+            </h1>
             {!reply.text && <p>{c.hint}</p>}
           </div>
-          <div
-            className={`agent-presence ${speech.phase} ${speech.enabled ? "engaged" : ""}`}
-          >
-            <span className="orb-ring ring-a" aria-hidden />
-            <span className="orb-ring ring-b" aria-hidden />
-            <button
-              className="voice-orb"
-              disabled={busy || voiceConnecting}
-              onClick={() => {
-                if (speech.enabled) {
-                  speech.stop();
-                  return;
-                }
-                if (cloudAi && aiConfig?.speech) {
-                  speech.start("cloud");
-                  return;
-                }
-                if (aiConfig) {
-                  if (aiConfig.speech) setVoiceChoice(true);
-                  else {
-                    speech.start("browser");
-                    if (!speech.supported) setTyping(true);
-                  }
-                  return;
-                }
-                setVoiceConnecting(true);
-                api<AiCapabilities>("/api/ai/config")
-                  .then((caps) => {
-                    setAiConfig(caps);
-                    if (caps.speech) setVoiceChoice(true);
-                    else {
-                      speech.start("browser");
-                      if (!speech.supported) setTyping(true);
-                    }
-                  })
-                  .catch(() => {
-                    setNotice(
-                      "The voice server may be waking up. Tap the microphone to retry, or type your request now.",
-                    );
-                    setTyping(true);
-                  })
-                  .finally(() => setVoiceConnecting(false));
-              }}
-              aria-label={speech.enabled ? c.stop : c.speak}
-              aria-pressed={speech.enabled}
-            >
-              {busy || voiceConnecting ? (
-                <Loader2 className="spin" size={40} aria-hidden />
-              ) : speech.enabled ? (
-                <Square size={31} aria-hidden />
-              ) : (
-                <Mic size={43} strokeWidth={1.5} aria-hidden />
-              )}
-              <span className="orb-glint" aria-hidden />
-            </button>
-            <div className="presence-caption" role="status">
-              {voiceConnecting
-                ? "Connecting voice service…"
-                : busy
-                  ? c.thinking
-                  : speech.phase === "starting"
-                    ? "Opening microphone…"
-                    : speech.phase === "thinking"
-                      ? "Transcribing your words…"
-                      : speech.phase === "listening"
-                        ? c.listening
-                        : speech.phase === "speaking"
-                          ? c.speaking
-                          : speech.enabled
-                            ? "Ready for your next answer"
-                            : c.speak}
-            </div>
-          </div>
-          {speech.phase === "listening" && (
-            <div className="voice-turn-controls">
-              <p>Speak now. Pause when finished, or send this turn below.</p>
-              <button className="btn secondary" onClick={speech.finish}>
-                I’ve finished speaking
-              </button>
-            </div>
+          {reply.text && (
+            <ol className="task-progress" aria-label="Request progress">
+              <li className="done">
+                <Check size={13} />
+                Request
+              </li>
+              <li className={hasResult ? "done" : "current"}>
+                {hasResult ? <Check size={13} /> : <span>2</span>}Review
+              </li>
+              <li className={hasResult ? "current" : ""}>
+                <span>3</span>Result
+              </li>
+            </ol>
           )}
-          {voiceChoice && (
-            <section
-              className="agent-ai-consent voice-provider-choice"
-              aria-label="Choose speech service"
-            >
-              <h2>Use clearer speech recognition?</h2>
-              <p>
-                Groq transcribes this turn’s audio and interprets your requests.
-                This conversation does not store original clips.{" "}
-                {demo
-                  ? "This is a shared, limited demo allowance; records stay fictional and local."
-                  : "Your partner still gives their own approvals."}
-              </p>
-              <button
-                className="btn primary"
-                onClick={() => {
-                  setVoiceChoice(false);
-                  setCloudAi(true);
-                  speech.start("cloud");
-                }}
-              >
-                Use Groq voice
-              </button>
-              <button
-                className="btn secondary"
-                onClick={() => {
-                  setVoiceChoice(false);
-                  setCloudAi(false);
-                  speech.start("browser");
-                }}
-              >
-                Try browser speech
-              </button>
-              <button
-                className="text-button"
-                onClick={() => {
-                  setVoiceChoice(false);
-                  setTyping(true);
-                }}
-              >
-                Use text instead
-              </button>
-              <p>
-                Built-in browser speech may not connect in embedded browsers.
-              </p>
-            </section>
-          )}
-          {(heard || speech.interim) && (
+          {!reply.text && micControl}
+          {heard && !hasResult && (
             <p className="heard-line">
-              <span>{speech.interim ? c.listening : c.heard}</span> “
-              {speech.interim || heard}”
+              <span>{c.heard}</span> “{heard}”
             </p>
           )}
-          {reply.text && (
+          {speech.interim && (
+            <p className="heard-line" aria-live="polite">
+              <span>{c.listening}</span> “{speech.interim}”
+            </p>
+          )}
+          {reply.text && !outcome && (
             <div className="agent-answer" aria-live="polite">
               <p>{reply.text}</p>
               <button
@@ -1797,73 +1808,131 @@ export default function VoiceWorkspace({
                 aria-label="Hear this reply"
                 onClick={() => speak(reply.text, language, setNotice)}
               >
-                <Volume2 size={18} aria-hidden />
+                <Volume2 size={18} />
               </button>
             </div>
           )}
-          {card && (
-            <section
-              className={`agent-result ${card.tone ?? ""}`}
-              aria-label={card.title}
-            >
-              <div className="agent-result-heading">
-                {card.tone === "pay" ? (
-                  <Wallet size={19} aria-hidden />
-                ) : card.tone === "success" ? (
-                  <Check size={19} aria-hidden />
-                ) : (
-                  <ShieldCheck size={19} aria-hidden />
-                )}
-                <h2>{card.title}</h2>
-                {selected && (
-                  <span>
-                    {rows.find((r) => r.id === selected)
-                      ? labelFor(rowById(selected))
-                      : ""}
-                  </span>
-                )}
-              </div>
-              {card.value && (
-                <strong className="agent-result-value">{card.value}</strong>
-              )}
-              {card.lines && (
-                <ul>
-                  {card.lines.map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ul>
-              )}
-              {card.link && (
-                <div className="agent-link">
-                  <label>
-                    Private link
-                    <input
-                      value={card.link}
-                      readOnly
-                      onFocus={(e) => e.target.select()}
-                    />
-                  </label>
-                  <button
-                    className="btn secondary"
-                    onClick={() =>
-                      void navigator.clipboard
-                        .writeText(card.link!)
-                        .then(() =>
-                          setNotice(
-                            "Link copied. Share it only with the intended person.",
-                          ),
-                        )
-                        .catch(() =>
-                          setNotice("Select the link and copy it manually."),
-                        )
-                    }
-                  >
-                    <Copy size={17} aria-hidden />
-                    Copy link
-                  </button>
+          {outcome && resultRow ? (
+            <OutcomeCard
+              outcome={outcome}
+              household={labelFor(resultRow)}
+              onOpen={() => openRecords(outcome.target)}
+            />
+          ) : (
+            card && (
+              <section
+                className={`agent-result ${card.tone ?? ""}`}
+                aria-label={card.title}
+              >
+                <div className="agent-result-heading">
+                  {card.tone === "pay" ? (
+                    <Wallet size={20} />
+                  ) : card.tone === "success" ? (
+                    <Check size={20} />
+                  ) : (
+                    <ShieldCheck size={20} />
+                  )}
+                  <h2>{card.title}</h2>
                 </div>
-              )}
-            </section>
+                {card.value && (
+                  <strong className="agent-result-value">{card.value}</strong>
+                )}
+                {card.lines && (
+                  <ul>
+                    {card.lines.map((line, i) => (
+                      <li key={i}>{line}</li>
+                    ))}
+                  </ul>
+                )}
+                {card.link && (
+                  <div className="agent-link">
+                    <label>
+                      Private link
+                      <input
+                        value={card.link}
+                        readOnly
+                        onFocus={(e) => e.target.select()}
+                      />
+                    </label>
+                    <button
+                      className="btn secondary"
+                      onClick={() =>
+                        void navigator.clipboard
+                          .writeText(card.link!)
+                          .then(() =>
+                            setNotice(
+                              "Link copied. Share it only with the intended person.",
+                            ),
+                          )
+                          .catch(() =>
+                            setNotice("Select the link and copy it manually."),
+                          )
+                      }
+                    >
+                      <Copy size={17} />
+                      Copy link
+                    </button>
+                  </div>
+                )}
+                {card.destination && (
+                  <div className="outcome-actions">
+                    <button
+                      className="btn primary"
+                      onClick={() => openRecords(card.destination)}
+                    >
+                      {card.actionLabel ?? "Open record"}
+                      <ArrowUpRight size={17} />
+                    </button>
+                  </div>
+                )}
+                {confirming && (
+                  <div className="agent-confirm">
+                    <button
+                      className="btn primary"
+                      disabled={busy}
+                      onClick={() => void handleWords("yes")}
+                    >
+                      <Check size={18} />
+                      {c.yes}
+                    </button>
+                    <button
+                      className="btn secondary"
+                      disabled={busy}
+                      onClick={() => void handleWords("cancel")}
+                    >
+                      {c.cancel}
+                    </button>
+                    {dialog.kind === "review" && (
+                      <button
+                        className="text-button"
+                        disabled={busy}
+                        onClick={() => void handleWords("change it")}
+                      >
+                        Change this value
+                      </button>
+                    )}
+                  </div>
+                )}
+              </section>
+            )
+          )}
+          {confirming && !card && (
+            <div className="agent-confirm">
+              <button
+                className="btn primary"
+                disabled={busy}
+                onClick={() => void handleWords("yes")}
+              >
+                {c.yes}
+              </button>
+              <button
+                className="btn secondary"
+                disabled={busy}
+                onClick={() => void handleWords("cancel")}
+              >
+                {c.cancel}
+              </button>
+            </div>
           )}
           {choices.length > 0 && (
             <div className="agent-choices">
@@ -1875,38 +1944,9 @@ export default function VoiceWorkspace({
                 >
                   <span>{String(i + 1).padStart(2, "0")}</span>
                   {choice.label}
-                  <ArrowRight size={17} aria-hidden />
+                  <ArrowRight size={17} />
                 </button>
               ))}
-            </div>
-          )}
-          {confirming && (
-            <div className="agent-confirm">
-              <button
-                className="btn primary"
-                disabled={busy}
-                onClick={() => void handleWords("yes")}
-              >
-                <Check size={18} aria-hidden />
-                {c.yes}
-              </button>
-              <button
-                className="btn secondary"
-                disabled={busy}
-                onClick={() => void handleWords("cancel")}
-              >
-                <X size={18} aria-hidden />
-                {c.cancel}
-              </button>
-              {dialog.kind === "review" && (
-                <button
-                  className="text-button"
-                  disabled={busy}
-                  onClick={() => void handleWords("change it")}
-                >
-                  Change this value
-                </button>
-              )}
             </div>
           )}
           {!reply.text && (
@@ -1919,40 +1959,15 @@ export default function VoiceWorkspace({
                     disabled={busy || loading}
                     onClick={() => void handleWords(example)}
                   >
-                    <span>“{example}”</span>
-                    <ArrowUpRight size={14} aria-hidden />
+                    <span>{example}</span>
+                    <ArrowUpRight size={14} />
                   </button>
                 ))}
               </div>
             </div>
           )}
-          <div className="voice-input-options">
-            <button
-              onClick={() => setTyping((t) => !t)}
-              className="text-button"
-              aria-expanded={typing}
-              aria-controls="agent-text-input"
-            >
-              <Keyboard size={17} aria-hidden />
-              {typing ? "Hide keyboard" : c.keyboard}
-            </button>
-            {reply.text && (
-              <button
-                className="text-button"
-                onClick={() => {
-                  speech.stop();
-                  setDialog({ kind: "idle" });
-                  setCard(null);
-                  setReply({ text: "", turn: 0 });
-                  setHeard("");
-                }}
-              >
-                <ArrowLeft size={16} aria-hidden />
-                Start another request
-              </button>
-            )}
-          </div>
-          {typing && (
+          <div className={`agent-commandbar ${reply.text ? "compact" : ""}`}>
+            {reply.text && micControl}
             <form
               id="agent-text-input"
               className="agent-composer"
@@ -1969,16 +1984,49 @@ export default function VoiceWorkspace({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 maxLength={2000}
-                placeholder={c.placeholder}
+                placeholder={
+                  reply.text
+                    ? "Ask your next question…"
+                    : "Or type what you need…"
+                }
                 autoComplete="off"
               />
               <button
                 aria-label="Send request"
                 disabled={busy || !text.trim() || loading}
               >
-                <ArrowUp size={21} aria-hidden />
+                <ArrowUp size={21} />
               </button>
             </form>
+          </div>
+          {speech.phase === "listening" && (
+            <div className="voice-turn-controls">
+              <p>Speak, then pause. You can also finish this turn below.</p>
+              <button className="btn secondary" onClick={speech.finish}>
+                I’ve finished speaking
+              </button>
+            </div>
+          )}
+          {reply.text && (
+            <div className="conversation-tools">
+              <span>
+                <span
+                  className={`status-dot ${speech.enabled ? "" : "offline"}`}
+                />
+                {speech.enabled
+                  ? micCaption
+                  : "Microphone off · you’re in control"}
+              </span>
+              {!hasResult && (
+                <button
+                  className="text-button"
+                  disabled={busy}
+                  onClick={resetConversation}
+                >
+                  Cancel request
+                </button>
+              )}
+            </div>
           )}
           {(speech.notice || notice) && (
             <p className="agent-notice" role="status">
@@ -1986,117 +2034,165 @@ export default function VoiceWorkspace({
             </p>
           )}
         </section>
-        <section className="voice-priorities" aria-label="What matters now">
-          {waiting > 0 ? (
-            <button onClick={() => void handleWords("what needs my answer")}>
+        {(waiting > 0 || unfinished) && !reply.text && (
+          <section className="voice-priorities" aria-label="What matters now">
+            <button
+              onClick={() =>
+                void handleWords(
+                  waiting > 0 ? "what needs my answer" : "continue my promise",
+                )
+              }
+            >
               <span className="priority-symbol">
-                <MessageCircle size={20} aria-hidden />
+                {waiting > 0 ? (
+                  <MessageCircle size={20} />
+                ) : (
+                  <AudioLines size={20} />
+                )}
               </span>
               <span>
                 <strong>
-                  {waiting} {waiting === 1 ? "answer needs" : "answers need"}{" "}
-                  your voice
+                  {waiting > 0
+                    ? `${waiting} ${waiting === 1 ? "answer needs" : "answers need"} your voice`
+                    : "Your promise is waiting"}
                 </strong>
-                <small>Hear what your partner has asked you to check.</small>
-              </span>
-              <ArrowRight size={19} aria-hidden />
-            </button>
-          ) : unfinished ? (
-            <button onClick={() => void handleWords("continue my promise")}>
-              <span className="priority-symbol">
-                <AudioLines size={20} aria-hidden />
-              </span>
-              <span>
-                <strong>Your promise is waiting</strong>
-                <small>Pick up where you left off, one answer at a time.</small>
-              </span>
-              <ArrowRight size={19} aria-hidden />
-            </button>
-          ) : (
-            <div>
-              <span className="priority-symbol">
-                <ShieldCheck size={20} aria-hidden />
-              </span>
-              <span>
-                <strong>No answers waiting on you</strong>
                 <small>
-                  {rows.length
-                    ? `${rows.length} shared ${rows.length === 1 ? "promise" : "promises"}, close at hand.`
-                    : "Your first promise starts with a conversation."}
+                  {waiting > 0
+                    ? "Hear what your partner has asked you to check."
+                    : "Pick up where you left off, one answer at a time."}
                 </small>
               </span>
+              <ArrowRight size={19} />
+            </button>
+          </section>
+        )}
+        <footer className="conversation-footer">
+          <span>
+            <ShieldCheck size={14} />
+            {cloudAi
+              ? "Groq voice enabled"
+              : "Microphone off until you start"}{" "}
+            ·{" "}
+            {language === "en-IN"
+              ? "English"
+              : language === "hi-IN"
+                ? "हिन्दी"
+                : "ಕನ್ನಡ"}
+          </span>
+          <details>
+            <summary>
+              Recent conversation
+              <ChevronDown size={14} />
+            </summary>
+            <div>
+              {history.length ? (
+                history.map((line, i) => (
+                  <p key={i}>
+                    <strong>{line.who}: </strong>
+                    {line.text}
+                  </p>
+                ))
+              ) : (
+                <p>Your requests will appear here.</p>
+              )}
+            </div>
+          </details>
+        </footer>
+      </main>
+      {voiceChoice && (
+        <Modal
+          title="Choose how to speak"
+          onClose={() => setVoiceChoice(false)}
+        >
+          <div className="voice-provider-dialog">
+            <p>
+              Groq transcribes your audio and interprets your requests. No
+              original voice clips are stored by this conversation.{" "}
+              {demo
+                ? "This uses a limited shared demo allowance. Your fictional records stay on this device."
+                : "Your partner still gives their own approvals."}
+            </p>
+            <button
+              className="btn primary full"
+              onClick={() => {
+                setVoiceChoice(false);
+                setCloudAi(true);
+                speech.start("cloud");
+              }}
+            >
+              <Mic size={18} />
+              Use Groq voice
+            </button>
+            <button
+              className="btn secondary full"
+              onClick={() => {
+                setVoiceChoice(false);
+                document.getElementById("agent-request")?.focus();
+              }}
+            >
+              Use text instead
+            </button>
+            <details>
+              <summary>Other speech option</summary>
+              <p>Built-in speech may not connect in embedded browsers.</p>
               <button
                 className="text-button"
                 onClick={() => {
-                  speech.stop();
-                  onExplore();
+                  setVoiceChoice(false);
+                  setCloudAi(false);
+                  speech.start("browser");
                 }}
               >
-                View records
-                <ArrowUpRight size={15} aria-hidden />
+                Try browser speech
               </button>
-            </div>
-          )}
-        </section>
-      </main>
-      <footer className="voice-footer">
-        {aiConfig && (aiConfig.understanding || aiConfig.speech) && (
-          <div className="agent-ai-consent">
+            </details>
+          </div>
+        </Modal>
+      )}
+      {preferences && (
+        <Modal
+          title="Preferences & account"
+          onClose={() => setPreferences(false)}
+        >
+          <div className="workspace-preferences">
+            <p className="eyebrow">
+              {demo ? "FICTIONAL PRACTICE SPACE" : "YOUR PRIVATE SPACE"}
+            </p>
+            <h3>{user!.name}</h3>
             <label>
-              <input
-                type="checkbox"
-                checked={cloudAi}
+              Conversation language
+              <select
+                value={language}
                 onChange={(e) => {
                   speech.stop();
-                  setCloudAi(e.target.checked);
+                  setLanguage(e.target.value as Lang);
                 }}
-              />
-              Use smarter cloud voice · {aiConfig.provider}
+              >
+                <option value="en-IN">English</option>
+                <option value="hi-IN">हिन्दी</option>
+                <option value="kn-IN">ಕನ್ನಡ</option>
+              </select>
             </label>
-            {demo && (
-              <p>
-                Shared demo AI allowance. Fictional records stay on this device.
-              </p>
+            {aiConfig && (aiConfig.understanding || aiConfig.speech) && (
+              <div className="preference-option">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={cloudAi}
+                    onChange={(e) => {
+                      speech.stop();
+                      setCloudAi(e.target.checked);
+                    }}
+                  />
+                  Use smarter cloud voice · {aiConfig.provider}
+                </label>
+                <p>
+                  Optional: sends spoken audio, request text and supplied deal
+                  terms to the AI provider. Full records and passwords are not
+                  sent. Turn off any time.
+                </p>
+              </div>
             )}
-            <p>
-              {cloudAi
-                ? "On for this session. Requests go to AI for interpretation; changes still need your confirmation."
-                : "Optional: send your spoken audio, request text and deal terms to the AI provider. Full records and passwords are not sent. Turn off any time."}
-            </p>
-          </div>
-        )}
-        <p>
-          <ShieldCheck size={14} aria-hidden />
-          {c.privacy}
-        </p>
-        <details>
-          <summary>
-            {c.details}
-            <ChevronDown size={14} aria-hidden />
-          </summary>
-          <div className="voice-details">
-            <h3>A conversation, with you in control.</h3>
-            <p>
-              After you start voice mode, Zubaan reads a reply and listens for
-              your next answer. Browser speech may process audio through your
-              browser’s provider. These voice requests are transcribed; no
-              original audio clips are saved by this conversation. Recognition
-              and installed playback voices vary by browser. The same actions
-              work by typing or tapping.
-            </p>
-            {cloudAi && (
-              <p>
-                Cloud AI: {aiConfig?.model}; speech: {aiConfig?.speechModel}.
-                This conversation does not store raw audio. Provider processing
-                policies apply. AI proposes tasks and terms; the app validates
-                permissions, computes pay and requires independent approvals.
-              </p>
-            )}
-            <p>
-              Private passwords stay in the sign-in screen. Zubaan never asks
-              you to speak your password. Your partner always gives their own
-              approvals. A shared record, not a legal contract.
-            </p>
             {demo && (
               <label>
                 Practice side
@@ -2115,38 +2211,30 @@ export default function VoiceWorkspace({
                 </select>
               </label>
             )}
-            <h3>Recent conversation · this session only</h3>
-            {history.length ? (
-              history.map((line, i) => (
-                <p key={i}>
-                  <strong>{line.who}: </strong>
-                  {line.text}
-                </p>
-              ))
-            ) : (
-              <p>Your requests will appear here.</p>
-            )}
+            <p className="preferences-privacy">
+              <ShieldCheck size={17} />
+              Your partner always gives their own approvals. This is a shared
+              record, not a legal contract.
+            </p>
             <button
               className="btn secondary"
-              onClick={() => {
-                speech.stop();
+              onClick={() =>
                 void signout().catch(() =>
-                  setNotice("Reconnect to sign out safely, then try again."),
-                );
-              }}
+                  setNotice("Reconnect to sign out safely."),
+                )
+              }
             >
-              <LogOut size={16} aria-hidden />
+              <LogOut size={17} />
               Sign out
             </button>
             {offline && (
               <button className="btn secondary" onClick={() => void refresh()}>
-                <RefreshCw size={16} aria-hidden />
                 Reconnect
               </button>
             )}
           </div>
-        </details>
-      </footer>
+        </Modal>
+      )}
     </div>
   );
 }

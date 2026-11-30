@@ -10,12 +10,14 @@ export default function Modal({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement;
     const el = ref.current!;
     el.focus();
     const handle = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") closeRef.current();
       if (e.key === "Tab") {
         const all = Array.from(
           el.querySelectorAll<HTMLElement>(
@@ -41,7 +43,7 @@ export default function Modal({
       document.body.style.overflow = old;
       prev?.focus();
     };
-  }, [onClose]);
+  }, []);
   return (
     <div
       className="modal-backdrop"

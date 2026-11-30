@@ -87,8 +87,10 @@ No daily prorating, statutory payroll compliance, biometric verification, real m
 
 ## Validation and submission
 
-`npm run check`: **115 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite. A separate live PostgreSQL check passed signup/session cookies, private data isolation, invitations, independent sealing, confirmed and disputed logs, server-calculated 5800 payday, exports, public receipts and logout through the Vercel proxy. The PostgreSQL JSONB key-order regression is covered by a dedicated test.
+`npm run check`: **121 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite. A separate live PostgreSQL check passed signup/session cookies, private data isolation, invitations, independent sealing, confirmed and disputed logs, server-calculated 5800 payday, exports, public receipts and logout through the Vercel proxy. The PostgreSQL JSONB key-order regression is covered by a dedicated test.
 
 [Original product review](docs/PRODUCT-REVIEW.md) describes the earlier prototype; [upgrade review](docs/UPGRADE-REVIEW.md) supersedes its authentication/storage limitations. [Demo script](docs/DEMO.md) and [design system](design-system/zubaan/MASTER.md) are included.
 
 Round 2 requires public GitHub source, a keyless Docker start, a text-readable pitch PDF and a public/unlisted YouTube video of at most three minutes. No final submission has been performed. The repository is public with the owner’s approval. The final event submission remains a user action.
+
+Completed agent actions show their updated record, status and a direct link into the relevant household/section. Talk and Records share navigation; returning to Talk preserves the last result. Preferences and account controls are grouped in one dialog.

@@ -114,7 +114,9 @@ function describe(p: PromiseRecord) {
 function receiptText(p: PromiseRecord, v: Version) {
   return `ZUBAAN · A spoken promise, kept.\n${describe(p)}\nVersion ${v.number} · Effective ${v.effectiveFrom}\n${termKeys.map((k) => `${labels[k]}: ${displayTerm(k, v.terms[k])}`).join("\n")}\nBoth people confirmed these terms.\n${p.isDemo ? "Fictional demo data.\n" : ""}A shared record, not a legal contract.\n`;
 }
-export default function App() {
+export default function App({
+  initialTarget,
+}: { initialTarget?: import("./lib/navigation").RecordTarget } = {}) {
   const auth = useAuth();
   const [easy, setEasy] = useState(
     () => localStorage.getItem("zubaan-easy") === "true",
@@ -130,7 +132,7 @@ export default function App() {
     [tab, setTab] = useState("overview"),
     [modal, setModal] = useState<string | null>(null),
     [toast, setToast] = useState(""),
-    [role, setRole] = useState<Role>("worker"),
+    [role, setRole] = useState<Role>(initialTarget?.demoRole ?? "worker"),
     [online, setOnline] = useState(navigator.onLine),
     [search, setSearch] = useState(""),
     [month, setMonth] = useState(""),
@@ -239,6 +241,46 @@ export default function App() {
     setShareUrl("");
     window.scrollTo({ top: 0, behavior: "instant" });
   }
+  useEffect(() => {
+    if (!initialTarget) return;
+    if (!initialTarget.rowId && initialTarget.section === "overview") {
+      setView("home");
+      return;
+    }
+    if (initialTarget.section === "income") {
+      setView("records");
+      return;
+    }
+    if (
+      initialTarget.section === "draft" &&
+      store.draft &&
+      (store.draft.id === initialTarget.rowId ||
+        store.draft.sourceId === initialTarget.rowId)
+    ) {
+      setDraftVisible(true);
+      setView("flow");
+      return;
+    }
+    const record = store.promises.find((p) => p.id === initialTarget.rowId);
+    if (record) {
+      openPromise(
+        record,
+        initialTarget.section === "draft" ? "overview" : initialTarget.section,
+      );
+      if (initialTarget.month) setMonth(initialTarget.month);
+    }
+  }, [initialTarget]);
+  useEffect(() => {
+    if (!initialTarget?.entryId) return;
+    const timer = setTimeout(
+      () =>
+        document
+          .getElementById("entry-" + initialTarget.entryId)
+          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+      100,
+    );
+    return () => clearTimeout(timer);
+  }, [initialTarget, tab]);
   function startPromise() {
     setStore((s) => ({ ...s, draft: s.draft ?? newDraft(), onboarded: true }));
     setDraftVisible(true);
@@ -1284,7 +1326,11 @@ export default function App() {
                   {[...p.entries]
                     .sort((a, b) => b.date.localeCompare(a.date))
                     .map((e) => (
-                      <div className="activity-row" key={e.id}>
+                      <div
+                        id={"entry-" + e.id}
+                        className={`activity-row ${initialTarget?.entryId === e.id ? "is-focused-entry" : ""}`}
+                        key={e.id}
+                      >
                         <span
                           className={`stat-icon ${e.status === "disputed" ? "red" : e.status === "pending" ? "amber" : "green"}`}
                         >
