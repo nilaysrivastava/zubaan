@@ -108,3 +108,18 @@ describe("Hindi pay question in Devanagari", () => {
     expect(parseIntent("मार्च की तनख्वाह बताओ", today)).toEqual({ kind: "pay" });
   });
 });
+
+describe("parso means two days either way", () => {
+  it.each([
+    ["parso mujhe chhutti chahiye, beti ki school meeting hai", "2026-12-02"],
+    ["परसों छुट्टी चाहिए", "2026-12-02"],
+    ["parso main nahi aaungi", "2026-12-02"],
+    ["parso chhutti li thi", "2026-11-28"],
+    ["परसों मैं नहीं आई थी", "2026-11-28"],
+  ])("%s → %s", (words, date) => {
+    expect(spokenDate(words, today)).toBe(date);
+  });
+  it("asks when no verb settles it", () => {
+    expect(spokenDate("parso chhutti", today)).toBeUndefined();
+  });
+});

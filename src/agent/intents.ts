@@ -64,8 +64,23 @@ export function spokenDate(text: string, today: string): string | undefined {
       ? iso
       : undefined;
   let offset: number | undefined;
-  if (/day after tomorrow|परसों|\bparso(?:n)?\b|ನಾಡಿದ್ದು|\bnaadiddu\b/.test(s)) offset = 2;
-  else if (
+  // Hindi "parso(n)" means both the day before yesterday and the day after
+  // tomorrow; only the verb's tense decides. Without one, ask instead of guessing.
+  const parso = /परसों|परसो|\bparso(?:n)?\b/.test(s);
+  const pastTense =
+    /(?:था|थी|थे|लिया|ली|गई|गया|आई|आया)|\b(?:tha|thi|the|liya|li|gayi|gaya|aayi|aaya|aai)\b/.test(
+      s,
+    );
+  const futureTense =
+    /(?:चाहिए|ऊंगी|ऊँगी|ऊंगा|ऊँगा|ेगी|ेगा|ेंगे|लेनी है|लेना है)|\b(?:chahiye|chaiye|\w+(?:unga|ungi|oonga|oongi|enge|egi|ega)|lena hai|leni hai|nahi aa\w*)\b/.test(
+      s,
+    );
+  if (/day after tomorrow|ನಾಡಿದ್ದು|\bnaadiddu\b/.test(s)) offset = 2;
+  else if (parso) {
+    if (pastTense && !futureTense) offset = -2;
+    else if (futureTense && !pastTense) offset = 2;
+    else return undefined;
+  } else if (
     /कल.*(?:था|थी|लिया|ली|गई|गया|आई|आया)|\bkal\b.*\b(?:tha|thi|liya|li|gayi|gaya|aayi|aaya|aai|nahi aayi|nahi aaya)\b/.test(
       s,
     )

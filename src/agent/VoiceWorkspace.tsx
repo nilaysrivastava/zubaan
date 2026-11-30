@@ -1330,7 +1330,17 @@ export default function VoiceWorkspace({
             },
           });
           if (state.kind === "idle") {
+            const local = intent;
             intent = proposalIntent(understood, raw.trim());
+            // Deterministic date words beat the model: if the rule parser read an
+            // unambiguous date ("parso … chahiye" → +2), never let a model guess override it.
+            if (
+              intent.kind === "entry" &&
+              local.kind === "entry" &&
+              local.date &&
+              intent.date !== local.date
+            )
+              intent = { ...intent, date: local.date };
             if (understood.month) words += " " + understood.month;
           }
         } catch {
