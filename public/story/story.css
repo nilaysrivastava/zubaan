@@ -54,29 +54,29 @@ body[data-scene="2"] .sky { background: radial-gradient(120% 80% at 50% 20%, #2b
 body[data-scene="3"] .sky { background: radial-gradient(120% 80% at 70% 10%, #355a44 0%, #10281b 55%, #060f0a 100%); }
 body[data-scene="4"] .sky { background: radial-gradient(120% 80% at 60% 60%, #3a4a32 0%, #13261a 55%, #060f0a 100%); }
 body[data-scene="5"] .sky { background: radial-gradient(120% 80% at 40% 80%, #3b3a28 0%, #142218 55%, #060f0a 100%); }
-body[data-scene="6"] .sky { background: radial-gradient(120% 80% at 80% 20%, #5d7a68 0%, #1e3a2c 50%, #08140d 100%); }
+body[data-scene="6"] .sky { background: radial-gradient(90% 90% at 82% 30%, #dfeee2 0%, #8fb3a0 22%, #3f6650 48%, #10261a 100%); }
 body[data-scene="7"] .sky { background: radial-gradient(120% 90% at 50% 0%, #f6c27a 0%, #c9824a 22%, #4d5a3e 55%, #0e2016 100%); }
 .mist-fallback i { position: absolute; border-radius: 50%; filter: blur(70px); background: #cfe0d3; opacity: .09; animation: drift 40s ease-in-out infinite alternate; }
 .mist-fallback i:nth-child(1) { width: 70vw; height: 30vh; left: -10vw; bottom: 8vh; }
 .mist-fallback i:nth-child(2) { width: 60vw; height: 26vh; right: -15vw; bottom: 26vh; animation-duration: 55s; }
 .mist-fallback i:nth-child(3) { width: 80vw; height: 22vh; left: 10vw; top: 18vh; opacity: .06; animation-duration: 70s; }
 html.has-mist .mist-fallback { display: none; }
-.mist-gl, .motes { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mist-gl { position: absolute; inset: 0; width: 100%; height: 100%; }
+.motes { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 45; pointer-events: none; mix-blend-mode: screen; }
 .rays { position: absolute; inset: -20% -10%; transition: opacity 1.6s ease; opacity: .35; }
 .rays i { position: absolute; top: -10%; width: 9vw; height: 140%; background: linear-gradient(180deg, #fff6dc55, #fff6dc10 60%, transparent); filter: blur(18px); transform: rotate(22deg); transform-origin: top; animation: sway 14s ease-in-out infinite alternate; mix-blend-mode: screen; }
 .rays i:nth-child(1) { left: 18%; } .rays i:nth-child(2) { left: 32%; width: 5vw; animation-delay: -4s; } .rays i:nth-child(3) { left: 48%; width: 12vw; animation-delay: -8s; }
 .rays i:nth-child(4) { left: 62%; width: 4vw; animation-delay: -2s; } .rays i:nth-child(5) { left: 76%; width: 8vw; animation-delay: -6s; }
-body[data-scene="3"] .rays { opacity: .55; } body[data-scene="6"] .rays { opacity: .9; } body[data-scene="7"] .rays { opacity: 1; }
+body[data-scene="3"] .rays { opacity: .55; } body[data-scene="6"] .rays { opacity: 1; filter: brightness(1.6); } body[data-scene="7"] .rays { opacity: 1; }
 .layer { position: absolute; left: 0; top: 0; width: 100%; height: 200vh; will-change: transform; }
 .layer svg { width: 100%; height: 100%; display: block; }
 .layer .far { fill: #7d9a92; opacity: .22; } .layer .far.root, .layer .far.stroke { fill: none; stroke: #7d9a92; }
 .layer.l0 { filter: blur(2px); opacity: .9; }
-.layer .mid { fill: #1a3328; } .layer .mid.stroke { fill: none; stroke: #1d3a2d; stroke-linecap: round; }
+.layer .mid { fill: #1a3328; } .layer .mid.stroke { fill: none; stroke: #1d3a2d; stroke-linecap: round; } .layer .mid.fill { fill: #1b3a2b; }
 .layer.l1 { opacity: .9; filter: blur(.6px); }
-.layer .near { fill: #06110b; } .layer .near.stroke { fill: none; stroke: #07130d; stroke-linecap: round; }
-.layer .rim { fill: none; stroke: #9cc7a4; stroke-width: 1.3; opacity: .28; }
-.layer .rib { stroke: #2a5238; stroke-width: 2; opacity: .6; }
-.layer .blur { fill: #030805; }
+.layer .near.stroke { fill: none; stroke: #183524; stroke-linecap: round; } .layer .near.fill { fill: #13301f; }
+.layer .rim { fill: none; stroke: #b6dcb9; stroke-width: 2.2; opacity: .35; } .layer .rim.faint { opacity: .12; }
+.layer .rib { fill: none; stroke: #5c8f63; stroke-width: 2.4; opacity: .55; }
 .layer.l3 { filter: blur(7px); opacity: .95; }
 .mist-front i { position: absolute; left: -10%; right: -10%; height: 30vh; bottom: -8vh; background: radial-gradient(60% 100% at 50% 100%, #cfe0d322, transparent 70%); filter: blur(20px); animation: drift 30s ease-in-out infinite alternate; }
 .mist-front i:nth-child(2) { bottom: 20vh; opacity: .6; animation-duration: 46s; }
@@ -89,7 +89,7 @@ body[data-scene="1"] .set[data-set="1"], body[data-scene="2"] .set[data-set="2"]
 body[data-scene="4"] .set[data-set="4"], body[data-scene="5"] .set[data-set="5"], body[data-scene="6"] .set[data-set="6"],
 body[data-scene="7"] .set[data-set="7"] { opacity: 1; }
 .set .water { fill: #12352c; opacity: .85; } .set .shimmer { stroke: #cfe8dc; stroke-width: 2; stroke-linecap: round; opacity: 0; animation: glint 4s ease-in-out infinite; }
-.set .stone { fill: #0a1a12; } .set .reed { fill: none; stroke: #0c2016; stroke-width: 3; stroke-linecap: round; }
+.set .stone { fill: #0a1a12; } .set .reed.stroke { fill: none; stroke: #0c2016; stroke-width: 3; } .set .reed.fill { fill: #0f2a1b; }
 .set .vine { fill: none; stroke: #2e5a36; stroke-width: 9; stroke-linecap: round; }
 .set .vine-leaf { fill: #3d7a44; transition: opacity .5s; } .set .flower { fill: var(--saffron); transition: opacity .5s; }
 .set .gap-glow { fill: var(--marigold); opacity: 0; filter: blur(14px); transition: opacity .6s, fill .6s; }
@@ -97,19 +97,20 @@ body[data-scene="7"] .set[data-set="7"] { opacity: 1; }
 .set .knot { fill: #2e5a36; stroke: #9cc7a4; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(.2); transition: opacity .5s, transform .7s cubic-bezier(.3, 1.6, .5, 1); }
 .set .knot.on { opacity: 1; transform: scale(1.4); }
 .set .branch { fill: #0a1a10; } .set .rimline { fill: none; stroke: #b8d8b0; stroke-width: 1.6; opacity: .3; }
-.set .canopyleaf { fill: none; stroke: #0d2418; stroke-width: 4; stroke-linecap: round; }
+.set .canopyleaf.stroke { fill: none; stroke: #0d2418; stroke-width: 3; } .set .canopyleaf.fill { fill: #12301f; }
 .set .stump { fill: #1d140c; } .set .stump-top { fill: #3a2a18; } .set .ring { fill: none; stroke: #5a4128; stroke-width: 1.5; opacity: .7; } .set .rootline { fill: none; stroke: #1d140c; stroke-width: 10; stroke-linecap: round; }
 .set .ground { fill: #0b150d; } .set .litter { fill: #3b3a22; opacity: .65; }
 .set .red-leaf { fill: var(--kumkum); filter: drop-shadow(0 0 10px #c2412d88); }
-.set .cliff { fill: #0b1a12; } .set .fall-line { stroke: #e3f1ea; stroke-width: 3; opacity: .45; stroke-dasharray: 40 60; animation: fall 1.2s linear infinite; }
-.set .pool { fill: #1a4a40; opacity: .8; } .set .spray { fill: #e3f1ea; opacity: .2; filter: blur(18px); }
+.set .cliff { fill: #0e2217; } .set .sheet { filter: blur(1.5px); } .set .fall-line { fill: none; stroke: #ffffff; stroke-width: 2.2; opacity: .55; stroke-dasharray: 50 70; animation: fall 1s linear infinite; }
+.set .pool { fill: #3d7a6c; opacity: .85; } .set .spray { fill: #ffffff; opacity: .55; filter: blur(26px); } .set .spray.soft { opacity: .3; filter: blur(40px); }
 .set .bird { fill: none; stroke: #2b2016; stroke-width: 3; stroke-linecap: round; }
 
 /* animals: dark silhouettes with a soft rim of light */
 .fauna { display: none; }
 .animal { opacity: 0; transition: opacity .6s ease; }
 .animal .body { fill: #07120c; } .animal .body.dim { fill: #0c1c13; }
-.animal .rim { fill: none; stroke: #b9dcc0; stroke-width: 1.4; opacity: .32; }
+.animal .rim { fill: none; stroke: #d7f0d8; stroke-width: 2.2; opacity: .5; }
+.animal { filter: drop-shadow(0 0 10px #cfe8d044); }
 .animal .ear { fill: #0b1911; } .animal .tusk { fill: none; stroke: #d8cfb6; stroke-width: 4; stroke-linecap: round; opacity: .7; }
 .animal .tail, .animal .ears, .animal .antler { fill: none; stroke: #07120c; stroke-width: 4; stroke-linecap: round; }
 .animal .antler { stroke-width: 2.6; }
@@ -117,7 +118,7 @@ body[data-scene="7"] .set[data-set="7"] { opacity: 1; }
 .peacock .train { fill: #0b2a28; } .peacock .plume { fill: #0c3b44; } .peacock .beak { fill: none; stroke: #c9b07a; stroke-width: 2; }
 .peacock .crest { fill: #1f8a86; } .peacock .quill { stroke: #12403a; stroke-width: 2; }
 .peacock .eye-outer { fill: #1f6f5f; opacity: .9; } .peacock .eye-inner { fill: #1a3d7a; }
-.peacock .fan { transform-box: view-box; transform-origin: -6px -64px; transition: transform .2s linear; }
+.peacock .fan { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .2s linear; }
 .leopard .spot { fill: #1c140b; opacity: .5; }
 .parrot .green { fill: #2f8f4a; } .parrot .green.dark { fill: #1f6b38; } .parrot .beak-red { fill: #c2412d; } .parrot .rim { stroke: #d8f0c8; }
 .far-animal { filter: blur(1.2px); }
@@ -125,7 +126,8 @@ body[data-scene="7"] .set[data-set="7"] { opacity: 1; }
 /* ---------------- header and chapter rail ---------------- */
 .grain { position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .06; mix-blend-mode: overlay; background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 3px 3px; }
 .top { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 14px clamp(16px, 4vw, 48px); background: linear-gradient(#07130de0, #07130d00); }
+  padding: 14px clamp(16px, 4vw, 48px); background: linear-gradient(#07130de0, #07130d00); transition: background .4s, backdrop-filter .4s, box-shadow .4s; }
+.top.scrolled { background: #07130dd9; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px -20px #000; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ivory); text-decoration: none; font-family: var(--serif); font-size: 1.4rem; }
 .brand b { color: var(--marigold); }
 .mark { display: inline-flex; align-items: center; gap: 2px; height: 22px; }
@@ -319,7 +321,7 @@ html.motion .fauna { display: block; }
 html.motion .vines { visibility: hidden; height: 0; }
 html.motion .story { padding: 40px 0; }
 html.motion .story .grid { align-items: stretch; }
-html.motion .story .step { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; padding: 0; }
+html.motion .story .step { scroll-margin-top: 90px; min-height: 80vh; display: flex; flex-direction: column; justify-content: center; padding: 0; }
 html.motion .story .visual > * { position: sticky; top: 20vh; }
 html.motion .final { padding: 30vh 0 26vh; }
 html.lite .layer.l0, html.lite .layer.l3 { filter: none; }
@@ -354,3 +356,91 @@ html:not(.motion) .forest .layer.l2, html:not(.motion) .forest .layer.l3, html:n
   .diya-glow { width: 220px; height: 220px; }
 }
 @media (min-width: 861px) and (max-width: 1100px) { .principles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ================= upgrade: colour, life and light ================= */
+/* richer colour grade: deep emerald and teal instead of near-black */
+.sky { background: radial-gradient(120% 80% at 50% 20%, #2a5a43 0%, #10301f 55%, #061a10 100%); }
+body[data-scene="1"] .sky { background: radial-gradient(120% 80% at 40% 30%, #2f6a50 0%, #11331f 55%, #061a10 100%); }
+body[data-scene="2"] .sky { background: radial-gradient(120% 80% at 50% 20%, #366e55 0%, #123622 55%, #071b11 100%); }
+body[data-scene="3"] .sky { background: radial-gradient(120% 80% at 70% 10%, #4a8463 0%, #173f29 55%, #071b11 100%); }
+body[data-scene="4"] .sky { background: radial-gradient(120% 80% at 60% 60%, #4d6a43 0%, #1a3a26 55%, #071b11 100%); }
+body[data-scene="5"] .sky { background: radial-gradient(120% 80% at 40% 80%, #5a5a36 0%, #1c3423 55%, #071b11 100%); }
+body[data-scene="6"] .sky { background: radial-gradient(90% 90% at 82% 30%, #fff6df 0%, #d6e6c6 18%, #7fae8c 40%, #2f5a42 70%, #10281a 100%); }
+body[data-scene="7"] .sky { background: radial-gradient(130% 100% at 50% 10%, #fff3d0 0%, #ffcf86 18%, #f19a5b 36%, #8a7a57 58%, #2b4a35 100%); }
+.layer .far { fill: #9dc3b4; opacity: .26; }
+.layer .mid { fill: #1f4a33; } .layer .mid.fill { fill: #245539; }
+.layer .near.fill { fill: #1a4a2c; }
+
+/* foliage, roots and vines sway in a breeze */
+.sway { animation: leafsway 7s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+.layer.l1 .sway { animation-duration: 9s; } .layer.l3 .sway { animation-duration: 11s; }
+.banyan .root { animation: rootsway 8s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: top center; }
+.banyan .root:nth-child(3n) { animation-duration: 10s; animation-delay: -3s; } .banyan .root:nth-child(4n) { animation-duration: 12s; animation-delay: -6s; }
+.set .vine-leaf { animation: leafsway 5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: bottom center; }
+/* dew drops twinkle on the near leaves; drops fall from the canopy */
+.dew { fill: #f4fff6; filter: drop-shadow(0 0 4px #fff); animation: twinkle 3.4s ease-in-out infinite; }
+.drop { fill: #e9fbff; filter: drop-shadow(0 0 5px #ffffffcc); transition: opacity .4s; }
+
+/* animals in colour with warm rim light and soft bloom */
+.animal { filter: drop-shadow(0 0 14px #ffe6a055); }
+.animal .rim { stroke: #ffe2a8; stroke-width: 2.6; opacity: .6; }
+.animal .eyelit { fill: #ffe27a; filter: drop-shadow(0 0 4px #ffd75e); }
+.tiger .body { fill: #d97a2a; } .tiger .body.dim { fill: #b9631f; } .tiger .belly { fill: none; stroke: #f6e3c2; stroke-width: 7; stroke-linecap: round; opacity: .8; }
+.tiger .stripe { fill: none; stroke: #1b1209; stroke-width: 5; stroke-linecap: round; } .tiger .stripe.thin { stroke-width: 3; }
+.tiger .tail { stroke: #d97a2a; stroke-width: 9; } .tiger .ears { stroke: #d97a2a; stroke-width: 5; }
+.leopard .body { fill: #d2a24f; } .leopard .body.dim { fill: #b78a3e; } .leopard .belly { fill: none; stroke: #f4e6c4; stroke-width: 6; stroke-linecap: round; opacity: .7; }
+.leopard .rosette { fill: none; stroke: #2a1c0c; stroke-width: 2.2; } .leopard .tail { stroke: #d2a24f; stroke-width: 8; } .leopard .ears { stroke: #d2a24f; stroke-width: 5; }
+.elephant .body { fill: #6f746c; } .elephant .body.dim { fill: #5c6159; } .elephant .ear { fill: #7d8278; } .elephant .tail { stroke: #6f746c; }
+.elephant .tusk { stroke: #f4ecd6; opacity: .95; }
+.peacock .train { fill: #1e6e55; } .peacock .plume { fill: #1f4fb0; } .peacock .crest { fill: #3fb7d6; } .peacock .beak { stroke: #e4cf96; }
+.peacock .quill { fill: none; stroke: #3c8f5a; stroke-width: 2.4; }
+.peacock .eye-outer { fill: #1fae9c; opacity: 1; } .peacock .eye-ring { fill: #e0b648; } .peacock .eye-inner { fill: #1a3fae; }
+.peacock .fan { filter: drop-shadow(0 0 12px #3fd6c055); }
+.parrot .green { fill: #3fcf5c; } .parrot .green.dark { fill: #28a046; } .parrot .beak-red { fill: #e0412d; } .parrot .rim { stroke: #f1ffe0; }
+.deer .body { fill: #8f6a42; } .deer .body.dim { fill: #7a5937; } .deer .antler { stroke: #6e5233; }
+.far-animal { filter: blur(1px) drop-shadow(0 0 10px #ffe6a033); }
+.calf { } 
+/* idle life: breathing, tails, ears, trunks and heads */
+.idle { transform-box: fill-box; }
+.breathe { transform-origin: 50% 100%; } .tail-swing { transform-origin: 100% 0%; } .ear-flap { transform-origin: 60% 10%; } .trunk-sway { transform-origin: 20% 0%; } .head-bob { transform-origin: 10% 100%; }
+.breathe { animation: breathe2 3.2s ease-in-out infinite; }
+.tail-swing { animation: tailswing 2.8s ease-in-out infinite alternate; } .tail-swing.slow { animation-duration: 4s; }
+.ear-flap { animation: earflap 3.6s ease-in-out infinite; }
+.trunk-sway { animation: trunksway 5s ease-in-out infinite alternate; }
+.head-bob { animation: headbob 2.4s ease-in-out infinite; } .head-bob.slow { animation-duration: 4s; }
+
+/* hero tiger, visible above the fold, on the side away from the text */
+.hero-fauna { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+html:not(.motion) .hero-fauna { display: none; }
+
+/* light rays breathe; water glows */
+.rays i { animation: sway 14s ease-in-out infinite alternate, raybreath 6s ease-in-out infinite; }
+.set .water { fill: #1d5a49; } .set .shimmer { stroke: #f1fff8; }
+.set .pool { filter: drop-shadow(0 0 30px #bfeee088); }
+
+/* sunrise */
+.set .sun { opacity: calc(.35 + var(--sun, 0) * .65); transform-origin: 800px 260px; transform: scale(calc(.8 + var(--sun, 0) * .4)); }
+.set .sunray { fill: #fff1c4; opacity: .06; animation: sunbreath 7s ease-in-out infinite; mix-blend-mode: screen; }
+.set .bird { stroke: #3a2514; }
+.set .bird.lift { animation: lift 9s linear infinite; }
+body[data-scene="7"] .rays { opacity: .7; filter: sepia(.4); }
+body[data-scene="7"] .layer.l0 .far { fill: #f6d2a6; opacity: .3; }
+
+@keyframes leafsway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes rootsway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+@keyframes twinkle { 0%, 100% { opacity: .35; } 45% { opacity: 1; } 50% { opacity: .5; } }
+@keyframes breathe2 { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.03); } }
+@keyframes tailswing { from { transform: rotate(-9deg); } to { transform: rotate(7deg); } }
+@keyframes earflap { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-9deg); } 90% { transform: rotate(4deg); } }
+@keyframes trunksway { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+@keyframes headbob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(2px) rotate(-2deg); } }
+@keyframes raybreath { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
+@keyframes lift { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(260px, -520px); opacity: 0; } }
+
+.tiger .muzzle { fill: #f3dfbf; } .leopard .muzzle { fill: #efdcb6; } .animal .paw { stroke: none; }
+
+/* keep the sunrise finale readable: a soft dark halo behind the words */
+.final .wrap { position: relative; max-width: 760px; padding: 44px clamp(20px, 4vw, 48px); border-radius: 32px;
+  background: radial-gradient(closest-side, #0b1d12cc, #0b1d1299 70%, transparent); }
+.final .tilde { color: var(--moss-2); }
+@keyframes sunbreath { 0%, 100% { opacity: .04; } 50% { opacity: .1; } }

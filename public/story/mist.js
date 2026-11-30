@@ -34,7 +34,7 @@ void main(){
   float shaft=pow(max(0.,sin((uv.x*1.4+uv.y*.9)*9.+sc*3.)*.5+.5),8.)*smoothstep(.0,.9,uv.y);
   a+=shaft*.18*br*f;
   vec3 c=mix(vec3(.74,.84,.78),vec3(.96,.93,.82),shaft*br);
-  gl_FragColor=vec4(c,clamp(a*.42*(.6+br*.6),0.,.62));
+  gl_FragColor=vec4(c,clamp(a*.62*(.7+br*.5),0.,.72));
 }`;
       const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
       const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);
@@ -72,9 +72,9 @@ void main(){
     let s = 13; const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
     const fsize = () => { const k = Math.min(devicePixelRatio || 1, 1.5); fly.width = innerWidth * k; fly.height = innerHeight * k; ctx.setTransform(k, 0, 0, k, 0, 0); };
     fsize(); addEventListener("resize", fsize);
-    const flies = Array.from({ length: 34 }, () => ({ x: rnd() * innerWidth, y: rnd() * innerHeight, vx: 0, vy: 0, ph: rnd() * 6.28, r: 1 + rnd() * 1.6 }));
-    const pollen = Array.from({ length: 60 }, () => ({ x: rnd() * innerWidth, y: rnd() * innerHeight, sp: 0.3 + rnd() * 0.8, ph: rnd() * 6.28, r: 0.6 + rnd() * 1.2 }));
-    forest.insertBefore(fly, forest.querySelector(".layer.l2"));
+    const flies = Array.from({ length: innerWidth < 1100 ? 70 : 110 }, () => ({ x: rnd() * innerWidth, y: rnd() * innerHeight, vx: 0, vy: 0, ph: rnd() * 6.28, r: 1.4 + rnd() * 2.2 }));
+    const pollen = Array.from({ length: 110 }, () => ({ x: rnd() * innerWidth, y: rnd() * innerHeight, sp: 0.3 + rnd() * 0.8, ph: rnd() * 6.28, r: 0.6 + rnd() * 1.2 }));
+    document.body.appendChild(fly);  // above the scenery and the hero, below the header
     let last = performance.now(), running = true, slow = 0, frames = 0;
     const loop = (now) => {
       if (!running) return;
@@ -85,13 +85,17 @@ void main(){
       state.bright += (state.brightTo - state.bright) * 0.04;
       if (draw) draw(now);
       ctx.clearRect(0, 0, innerWidth, innerHeight);
+      if (state.burst) {  // the vines knot: fireflies swarm out from the arch
+        for (const f of flies) { const dx = f.x - state.burst.x, dy = f.y - state.burst.y, d = Math.hypot(dx, dy) || 1; f.x = state.burst.x + dx * 0.15; f.y = state.burst.y + dy * 0.15; f.vx += (dx / d) * 7; f.vy += (dy / d) * 7; }
+        state.burst = null;
+      }
       for (const f of flies) {
         f.ph += dt * 0.8; f.vx += Math.cos(f.ph * 1.3) * 0.012; f.vy += Math.sin(f.ph) * 0.012;
         f.vx *= 0.96; f.vy *= 0.96; f.x += f.vx * dt * 60; f.y += f.vy * dt * 60;
         if (f.x < -10) f.x = innerWidth + 10; if (f.x > innerWidth + 10) f.x = -10;
         if (f.y < -10) f.y = innerHeight + 10; if (f.y > innerHeight + 10) f.y = -10;
-        const a = 0.3 + 0.4 * Math.sin(now / 700 + f.ph * 3);
-        ctx.beginPath(); ctx.fillStyle = `rgba(232,240,170,${Math.max(0, a).toFixed(3)})`; ctx.shadowColor = "rgba(242,210,110,.9)"; ctx.shadowBlur = 12;
+        const a = 0.55 + 0.45 * Math.sin(now / 650 + f.ph * 3);
+        ctx.beginPath(); ctx.fillStyle = `rgba(236,246,160,${Math.max(0.05, a).toFixed(3)})`; ctx.shadowColor = "rgba(214,236,120,1)"; ctx.shadowBlur = 16;
         ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
       }
       ctx.shadowBlur = 0;

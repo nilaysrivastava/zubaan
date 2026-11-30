@@ -17,40 +17,45 @@
   const f1 = (n) => n.toFixed(1);
 
   // ------------------------------------------------------------------ leaf and plant shapes
-  // a monstera leaf: heart-ish blade with deep side slits, pointing up from (0,0)
-  const monstera = (s) => {
-    const pts = [];
-    for (let i = 0; i <= 24; i++) {
-      const t = (i / 24) * Math.PI * 2, r = (0.9 + 0.12 * Math.sin(t * 3)) * s;
-      pts.push([Math.sin(t) * r * 0.95, -s * 1.05 - Math.cos(t) * r]);
+  // a monstera leaf, pointing up from its stem at (0,0): a smooth heart-shaped blade cut by curved slits (an SVG
+  // mask), a gradient body, a midrib, and a rim of light along one edge
+  let leafId = 0;
+  const monsteraLeaf = (g, s, grad, rimCls = "rim") => {
+    const id = "lm" + leafId++;
+    const blade = `M0 0C${f1(-s * 0.25)} ${f1(-s * 0.2)} ${f1(-s * 1.05)} ${f1(-s * 0.5)} ${f1(-s * 1.0)} ${f1(-s * 1.25)}C${f1(-s * 0.95)} ${f1(-s * 1.85)} ${f1(-s * 0.3)} ${f1(-s * 2.15)} 0 ${f1(-s * 2.05)}C${f1(s * 0.3)} ${f1(-s * 2.15)} ${f1(s * 0.95)} ${f1(-s * 1.85)} ${f1(s * 1.0)} ${f1(-s * 1.25)}C${f1(s * 1.05)} ${f1(-s * 0.5)} ${f1(s * 0.25)} ${f1(-s * 0.2)} 0 0Z`;
+    const mask = el("mask", { id, maskUnits: "userSpaceOnUse", x: f1(-s * 1.3), y: f1(-s * 2.4), width: f1(s * 2.6), height: f1(s * 2.6) }, g);
+    el("path", { d: blade, fill: "#fff" }, mask);
+    for (const side of [-1, 1]) for (let k = 0; k < 4; k++) {
+      const yy = -s * (0.55 + k * 0.38), x0 = side * s * (0.18 + k * 0.02), x1 = side * s * 1.2;
+      el("path", { d: `M${f1(x0)} ${f1(yy)}Q${f1((x0 + x1) / 2)} ${f1(yy - s * 0.05 - k * 3)} ${f1(x1)} ${f1(yy - s * 0.18)}`, stroke: "#000", "stroke-width": f1(s * 0.07), fill: "none", "stroke-linecap": "round" }, mask);
     }
-    let d = `M0 0 L${f1(pts[0][0])} ${f1(pts[0][1])}`;
-    pts.forEach(([x, y], i) => {
-      if (i && i % 3 === 0 && i !== 12 && i < 23) {
-        const cx = x * 0.35, cy = -s * 1.05 + (y + s * 1.05) * 0.35;  // a slit toward the midrib
-        d += ` L${f1(cx)} ${f1(cy)} L${f1(x)} ${f1(y)}`;
-      } else d += ` L${f1(x)} ${f1(y)}`;
-    });
-    return d + " Z";
+    const body = el("g", { mask: `url(#${id})` }, g);
+    el("path", { d: blade, fill: `url(#${grad})` }, body);
+    el("path", { d: `M0 0Q${f1(s * 0.04)} ${f1(-s)} 0 ${f1(-s * 1.95)}`, class: "rib" }, body);
+    el("path", { d: blade, class: rimCls }, body);
   };
-  // a palm frond: a curved spine with thin leaflets on both sides
+  // a tapered leaflet from (x,y) along angle a: two curved edges meeting at a point
+  const leaflet = (x, y, a, L, w) => {
+    const tx = x + Math.cos(a) * L, ty = y + Math.sin(a) * L, nx = -Math.sin(a) * w, ny = Math.cos(a) * w;
+    const mx = x + Math.cos(a) * L * 0.45, my = y + Math.sin(a) * L * 0.45;
+    return `M${f1(x)} ${f1(y)}Q${f1(mx + nx)} ${f1(my + ny)} ${f1(tx)} ${f1(ty)}Q${f1(mx - nx * 0.6)} ${f1(my - ny * 0.6)} ${f1(x)} ${f1(y)}Z`;
+  };
+  // a palm frond: a curved spine with drooping, tapered leaflets on both sides
   const frond = (g, x, y, len, ang, droop, cls) => {
     const leaflets = [];
     let px = x, py = y, a = ang;
-    const step = len / 18;
+    const n = 16, step = len / n;
     let spine = `M${f1(x)} ${f1(y)}`;
-    for (let i = 0; i < 18; i++) {
-      a += droop / 18;
+    for (let i = 0; i < n; i++) {
+      a += droop / n;
       px += Math.cos(a) * step; py += Math.sin(a) * step;
       spine += ` L${f1(px)} ${f1(py)}`;
-      const L = len * 0.32 * Math.sin(Math.PI * (i + 1) / 19);
-      for (const side of [-1, 1]) {
-        const la = a + side * 1.05 + 0.35;
-        leaflets.push(`M${f1(px)} ${f1(py)} Q${f1(px + Math.cos(la) * L * 0.6 + side * 3)} ${f1(py + Math.sin(la) * L * 0.6)} ${f1(px + Math.cos(la) * L)} ${f1(py + Math.sin(la) * L + L * 0.25)}`);
-      }
+      const L = len * 0.34 * Math.sin(Math.PI * (i + 1) / (n + 1)) * (0.85 + rnd() * 0.3);
+      for (const side of [-1, 1]) leaflets.push(leaflet(px, py, a + side * 0.95 + 0.45, L, L * 0.09));
     }
-    el("path", { d: spine, class: cls + " stroke", "stroke-width": Math.max(1.5, len / 90) }, g);
-    el("path", { d: leaflets.join(" "), class: cls + " stroke leaflets", "stroke-width": Math.max(2, len / 55) }, g);
+    const sw = el("g", { class: "sway", style: `animation-delay:${f1(-rnd() * 6)}s` }, g);
+    el("path", { d: spine, class: cls + " stroke", "stroke-width": Math.max(1.5, len / 110) }, sw);
+    el("path", { d: leaflets.join(""), class: cls + " fill" }, sw);
   };
   // a fern: shorter, feathery
   const fern = (g, x, y, len, ang, cls) => frond(g, x, y, len, ang, 0.9, cls);
@@ -75,6 +80,11 @@
     const host = $(sel);
     if (!host) return;
     const svg = el("svg", { viewBox: "0 0 1600 2000", preserveAspectRatio: "xMidYMin slice" }, host);
+    const defs = el("defs", {}, svg);
+    for (const [id, a, b] of [["gNear", "#2c5a3a", "#0b1d12"], ["gBlur", "#173524", "#06110b"]]) {
+      const lg = el("linearGradient", { id, x1: 0, y1: 1, x2: 0.4, y2: 0 }, defs);
+      el("stop", { offset: 0, "stop-color": b }, lg); el("stop", { offset: 0.7, "stop-color": a }, lg); el("stop", { offset: 1, "stop-color": a }, lg);
+    }
     const tile = (oy) => {
       const g = el("g", { transform: `translate(0 ${oy})` }, svg);
       if (depth === 0) {          // far: tall pale trees in mist
@@ -89,24 +99,22 @@
           for (let k = 0; k < 7; k++) frond(g, x, 1000 - h, R(150, 230), -Math.PI / 2 + (k - 3) * 0.55, (k < 3 ? -1 : 1) * 0.9, "mid");
         }
         for (let i = 0; i < 10; i++) fern(g, R(0, 1600), 1000, R(120, 200), -Math.PI / 2 + R(-0.9, 0.9), "mid");
-      } else if (depth === 2) {   // near: monstera and fronds from the edges, crisp, with rim light
+      } else if (depth === 2) {   // near: a few monstera leaves and fronds at the edges, gradient-lit, with rim light
         seed = 303;
         for (const side of [0, 1]) {
-          for (let i = 0; i < 4; i++) {
-            const x = side ? R(1420, 1640) : R(-40, 180), y = R(80, 960), s = R(70, 130);
-            const rot = side ? R(-120, -40) : R(40, 120);
-            const lg = el("g", { transform: `translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)})` }, g);
-            el("path", { d: monstera(s), class: "near" }, lg);
-            el("path", { d: monstera(s), class: "rim" }, lg);
-            el("path", { d: `M0 0 L0 ${f1(-s * 2)}`, class: "rib" }, lg);
+          for (let i = 0; i < 2; i++) {
+            const x = side ? R(1480, 1640) : R(-40, 120), y = 180 + i * 420 + R(-60, 60), sz = R(60, 105);
+            const lg = el("g", { transform: `translate(${f1(x)} ${f1(y)}) rotate(${f1(side ? R(-110, -60) : R(60, 110))})` }, g);
+            monsteraLeaf(el("g", { class: "sway", style: `animation-delay:${f1(-R(0, 6))}s` }, lg), sz, "gNear");
+            for (let k = 0; k < 3; k++) el("circle", { cx: f1(R(-sz * 0.5, sz * 0.5)), cy: f1(-R(sz * 0.4, sz * 1.7)), r: f1(R(2.2, 3.8)), class: "dew", style: `animation-delay:${f1(R(0, 4))}s` }, lg);
           }
-          for (let i = 0; i < 3; i++) frond(g, side ? 1640 : -40, R(100, 900), R(220, 320), side ? Math.PI + R(-0.4, 0.2) : R(-0.2, 0.4), side ? -0.6 : 0.6, "near");
+          for (let i = 0; i < 2; i++) frond(g, side ? 1650 : -50, R(150, 850), R(230, 320), side ? Math.PI + R(-0.35, 0.15) : R(-0.15, 0.35), side ? -0.7 : 0.7, "near");
         }
       } else {                    // nearest: huge soft leaves at the corners, out of focus
         seed = 404;
-        for (const [x, y, rot, s] of [[-60, 80, 120, 230], [1660, 140, -125, 260], [-80, 880, 60, 240], [1680, 900, -60, 220]]) {
+        for (const [x, y, rot, s] of [[-90, 60, 125, 210], [1690, 930, -60, 200]]) {
           const lg = el("g", { transform: `translate(${x} ${y}) rotate(${rot})` }, g);
-          el("path", { d: monstera(s), class: "blur" }, lg);
+          monsteraLeaf(lg, s * 0.85, "gBlur", "rim faint");
         }
       }
     };
@@ -128,7 +136,7 @@
     roots(front, -20, 420, 120, 22, "heroNear", 1.3);
     roots(front, 1180, 1620, 120, 22, "heroNear", 1.3);
     // toran: a marigold string with mango leaves, sagging across the top
-    const string = el("path", { d: "M380 236Q800 330 1220 236", class: "toran-string" }, toran);
+    const string = el("path", { d: "M620 96Q930 176 1240 96", class: "toran-string" }, toran);
     const L = string.getTotalLength();
     for (let s = 0; s <= L; s += 22) {
       const p = string.getPointAtLength(s);
@@ -170,9 +178,9 @@
     }
     // 3. canopy: a great branch across the upper forest (the leopard walks along it)
     s = setSvg("3");
-    el("path", { d: "M-40 300C200 280 420 330 700 300S1200 250 1640 290L1640 330C1200 300 900 350 700 344S240 330 -40 346Z", class: "branch" }, s);
-    el("path", { d: "M-40 300C200 280 420 330 700 300S1200 250 1640 290", class: "rimline" }, s);
-    seed = 66; for (let i = 0; i < 8; i++) { const x = R(0, 1600); for (let k = 0; k < 4; k++) frond(s, x, 300, R(90, 150), -Math.PI / 2 + R(-1.2, 1.2), R(-0.6, 0.6), "canopyleaf"); }
+    el("path", { d: "M-40 180C200 160 420 210 700 180S1200 130 1640 170L1640 214C1200 184 900 234 700 228S240 214 -40 230Z", class: "branch" }, s);
+    el("path", { d: "M-40 180C200 160 420 210 700 180S1200 130 1640 170", class: "rimline" }, s);
+    seed = 66; for (let i = 0; i < 8; i++) { const x = R(0, 1600); for (let k = 0; k < 4; k++) frond(s, x, 180, R(90, 150), -Math.PI / 2 + R(-1.2, 1.2), R(-0.6, 0.6), "canopyleaf"); }
     // 4. stump stage under a small arch of leaves
     s = setSvg("4");
     el("path", { d: "M1040 1000C1050 900 1050 840 1030 800H1420C1400 840 1400 900 1410 1000Z", class: "stump" }, s);
@@ -184,92 +192,139 @@
     el("path", { d: "M-20 880C400 860 900 900 1620 870V1020H-20Z", class: "ground" }, s);
     seed = 77; for (let i = 0; i < 60; i++) el("path", { d: "M0 0C-5-5-5-14 0-20C5-14 5-5 0 0Z", transform: `translate(${f1(R(0, 1600))} ${f1(R(880, 1000))}) rotate(${f1(R(0, 360))}) scale(${f1(R(1, 2))})`, class: "litter" }, s);
     el("path", { id: "redLeaf", d: "M0 0C-14-14-14-40 0-58C14-40 14-14 0 0Z", class: "red-leaf", transform: "translate(1180 120)" }, s);
-    // 6. waterfall clearing: a cliff, falling water, a pool and spray
+    // 6. waterfall clearing: a bright sheet of falling water between two cliffs, a pool, rising spray and mist
     s = setSvg("6");
-    el("path", { d: "M1180 -20H1640V1020H1120C1160 860 1100 640 1150 420S1140 120 1180 -20Z", class: "cliff" }, s);
+    const wd = el("defs", {}, s);
+    const wg = el("linearGradient", { id: "fallG", x1: 0, y1: 0, x2: 1, y2: 0 }, wd);
+    [[0, "#cfe6dc", 0.35], [0.25, "#ffffff", 0.95], [0.6, "#e8f6ef", 0.85], [1, "#bcd8cc", 0.3]].forEach(([o, c, op]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": op }, wg));
+    el("path", { d: "M940 -20H1240C1200 200 1230 420 1180 640C1160 760 1180 860 1150 1020H940Z", class: "cliff" }, s);
+    el("path", { d: "M1560 -20H1640V1020H1500C1530 840 1480 600 1520 380S1520 120 1560 -20Z", class: "cliff" }, s);
+    el("path", { d: "M1240 -20H1560C1530 120 1540 300 1510 420C1490 520 1500 700 1490 860H1180C1170 700 1200 520 1210 380C1225 220 1210 120 1240 -20Z", fill: "url(#fallG)", class: "sheet" }, s);
     const fall = el("g", { class: "fall" }, s);
-    for (let i = 0; i < 18; i++) el("path", { d: `M${f1(1250 + i * 9 + R(-3, 3))} -20V860`, class: "fall-line", style: `animation-delay:${f1(R(0, 1.2))}s` }, fall);
-    el("ellipse", { cx: 1330, cy: 900, rx: 320, ry: 70, class: "pool" }, s);
-    el("ellipse", { cx: 1330, cy: 860, rx: 160, ry: 60, class: "spray" }, s);
-    // 7. sunrise: handled by the sky gradient; a few birds
+    for (let i = 0; i < 34; i++) el("path", { d: `M${f1(1235 + i * 8.5 + R(-3, 3))} -20C${f1(1230 + i * 8.5)} 300 ${f1(1220 + i * 8)} 600 ${f1(1200 + i * 8.6)} 870`, class: "fall-line", style: `animation-delay:${f1(R(0, 1.2))}s` }, fall);
+    el("ellipse", { cx: 1340, cy: 920, rx: 420, ry: 80, class: "pool" }, s);
+    for (let i = 0; i < 10; i++) el("path", { d: `M${f1(R(1000, 1650))} ${f1(R(900, 980))}h${f1(R(40, 110))}`, class: "shimmer", style: `animation-delay:${f1(R(0, 4))}s` }, s);
+    el("ellipse", { cx: 1345, cy: 860, rx: 260, ry: 90, class: "spray" }, s);
+    el("ellipse", { cx: 1345, cy: 790, rx: 200, ry: 120, class: "spray soft" }, s);
+    // 7. sunrise: the sun breaking through the canopy, golden rays, birds lifting off
     s = setSvg("7");
-    for (let i = 0; i < 5; i++) el("path", { d: `M${800 + i * 46} ${160 + (i % 2) * 20}q10-10 20 0q10-10 20 0`, class: "bird" }, s);
+    const sd = el("defs", {}, s), sg = el("radialGradient", { id: "sunG" }, sd);
+    [[0, "#fff8e0", 1], [0.25, "#ffd88a", 0.9], [0.6, "#f6a94d", 0.35], [1, "#f6a94d", 0]].forEach(([o, c, op]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": op }, sg));
+    el("circle", { cx: 800, cy: 260, r: 420, fill: "url(#sunG)", class: "sun" }, s);
+    const sr = el("g", { class: "sunrays" }, s);
+    for (let i = 0; i < 14; i++) { const a = -Math.PI * 0.05 + (i / 13) * Math.PI * 1.1; el("path", { d: `M800 260L${f1(800 + Math.cos(a) * 1400)} ${f1(260 + Math.sin(a) * 1400 - 60)}L${f1(800 + Math.cos(a + 0.05) * 1400)} ${f1(260 + Math.sin(a + 0.05) * 1400)}Z`, class: "sunray", style: `animation-delay:${f1(-i * 0.7)}s` }, sr); }
+    for (let i = 0; i < 9; i++) el("path", { d: `M${f1(R(600, 1100))} ${f1(R(420, 560))}q11-11 22 0q11-11 22 0`, class: "bird lift", style: `animation-delay:${f1(R(0, 3))}s` }, s);
   }
 
-  // ------------------------------------------------------------------ animals: natural silhouettes with soft rim light
-  const fauna = $("#fauna");
+  // ------------------------------------------------------------------ animals: natural proportions, colour, soft rim light,
+  // idle motion on inner groups (tails, ears, trunks, heads) so they stay alive when you stop scrolling
   const animals = {};
-  if (fauna) {
-    const svg = el("svg", { viewBox: "0 0 1600 1000", preserveAspectRatio: "xMidYMid slice" }, fauna);
-    const part = (g, d, cls = "body") => { el("path", { d, class: cls }, g); el("path", { d, class: "rim" }, g); };
-    const leg = (g, x, y, h, w, cls = "body") => {
+  const part = (g, d, cls = "body") => { el("path", { d, class: cls }, g); el("path", { d, class: "rim" }, g); };
+  const leg = (g, x, y, h, w, cls = "body") => {
+    const lg = el("g", { class: "leg", transform: `translate(${x} ${y})`, "data-x": x, "data-y": y }, g);
+    part(lg, `M${-w / 2} 0C${-w / 2} ${h * 0.4} ${-w * 0.45} ${h * 0.8} ${-w * 0.55} ${h}H${w * 0.55}C${w * 0.45} ${h * 0.8} ${w / 2} ${h * 0.4} ${w / 2} 0Z`, cls);
+    return lg;
+  };
+  const idle = (parent, cls) => el("g", { class: "idle " + cls }, parent);
+  // a big cat (tiger or leopard), facing right, feet on y=0
+  const bigCat = (parent, kind) => {
+    const g = el("g", { class: "animal " + kind }, parent);
+    const paw = (lg, w) => el("ellipse", { cx: 3, cy: 0, rx: w * 0.75, ry: w * 0.32, class: "body paw" }, lg);
+    const catLeg = (x, y, h, w, cls) => {
       const lg = el("g", { class: "leg", transform: `translate(${x} ${y})`, "data-x": x, "data-y": y }, g);
-      part(lg, `M${-w / 2} 0C${-w / 2} ${h * 0.4} ${-w * 0.45} ${h * 0.8} ${-w * 0.55} ${h}H${w * 0.55}C${w * 0.45} ${h * 0.8} ${w / 2} ${h * 0.4} ${w / 2} 0Z`, cls);
+      const d = `M${-w * 0.7} 0C${-w * 0.8} ${h * 0.35} ${-w * 0.35} ${h * 0.55} ${-w * 0.38} ${h * 0.92}L${w * 0.42} ${h * 0.92}C${w * 0.38} ${h * 0.55} ${w * 0.75} ${h * 0.3} ${w * 0.6} 0Z`;
+      el("path", { d, class: cls }, lg); el("path", { d, class: "rim" }, lg);
+      el("g", { transform: `translate(0 ${h * 0.92})` }, lg).appendChild(paw(lg, w));
       return lg;
     };
-    // elephant (facing right), feet on y=0
-    const elephant = (scale) => {
-      const g = el("g", { class: "animal elephant" }, svg), inner = el("g", { transform: `scale(${scale})` }, g);
-      const legs = [leg(inner, -52, -78, 78, 30), leg(inner, 50, -78, 78, 30), leg(inner, -30, -74, 74, 28, "body dim"), leg(inner, 70, -74, 74, 28, "body dim")];
-      part(inner, "M-88-110C-96-160-50-196 10-196C70-196 104-170 110-130C114-100 104-80 86-72H-74C-90-80-86-96-88-110Z");
-      part(inner, "M96-176C124-190 158-176 160-146C162-126 154-112 146-100C148-80 150-50 156-30C160-18 150-12 144-24C136-44 132-70 126-88C116-86 104-96 98-110Z");
-      part(inner, "M88-170C70-176 56-150 62-124C68-104 86-100 100-112C104-140 100-162 88-170Z", "ear");
-      el("path", { d: "M138-104C150-98 160-100 166-110", class: "tusk" }, inner);
-      el("path", { d: "M-88-128C-100-120-104-100-100-80", class: "tail" }, inner);
-      return { g, legs, base: scale };
-    };
-    animals.elephant = elephant(1);
-    animals.calf = elephant(0.55);
-    // peacock (facing right) with a folded train and a fan that opens
-    {
-      const g = el("g", { class: "animal peacock" }, svg);
-      const fan = el("g", { class: "fan", transform: "translate(-6 -64)" }, g);
-      for (let i = 0; i < 25; i++) {
-        const a = -Math.PI * 0.95 + (i / 24) * Math.PI * 0.9, L = 150 + (i % 2) * 12;
-        const x = Math.cos(a) * L, y = Math.sin(a) * L;
-        el("path", { d: `M0 0L${f1(x)} ${f1(y)}`, class: "quill" }, fan);
-        el("ellipse", { cx: f1(x), cy: f1(y), rx: 9, ry: 12, transform: `rotate(${f1(a * 57.3 + 90)} ${f1(x)} ${f1(y)})`, class: "eye-outer" }, fan);
-        el("circle", { cx: f1(x), cy: f1(y), r: 4, class: "eye-inner" }, fan);
-      }
-      part(g, "M-10-40C-170-40-230-22-250-6C-190-14-90-16-12-22Z", "train");
-      leg(g, 0, -30, 30, 4, "thin"); leg(g, 14, -30, 30, 4, "thin");
-      part(g, "M-26-40C-30-70 0-84 22-74C32-70 34-56 30-44C20-30-10-28-26-40Z", "plume");
-      part(g, "M18-70C22-96 24-118 34-130C42-138 52-132 50-122C46-110 40-96 34-72Z", "plume");
-      el("path", { d: "M50-124l12 4-12 3", class: "beak" }, g);
-      for (let i = 0; i < 3; i++) el("circle", { cx: 36 + i * 4, cy: -142 - i * 2, r: 2.4, class: "crest" }, g);
-      animals.peacock = { g, fan };
+    const legs = [catLeg(-52, -48, 48, 22, "body"), catLeg(54, -50, 50, 22, "body"), catLeg(-34, -46, 46, 19, "body dim"), catLeg(70, -48, 48, 19, "body dim")];
+    const tail = idle(g, "tail-swing", -80, -60);
+    el("path", { d: "M-80-62C-122-66-146-48-142-14C-140 2-128 6-124-8", class: "tail" }, tail);
+    const torso = idle(g, "breathe", 0, -40);
+    part(torso, "M-86-56C-94-84-64-100-24-96C2-106 44-106 70-96C92-88 102-72 96-58C90-46 74-44 62-46C30-38-28-36-60-42C-76-44-84-48-86-56Z");
+    el("path", { d: "M-60-44C-28-36 30-36 64-46", class: "belly" }, torso);
+    const head = idle(g, "head-bob", 86, -70);
+    part(head, "M78-82C84-106 118-116 138-98C150-88 150-68 136-60C122-52 98-54 84-62C78-68 76-76 78-82Z");
+    part(head, "M128-74C140-74 150-68 150-62C148-56 138-54 130-58Z", "body muzzle");
+    el("path", { d: "M92-104l3-12 9 8M114-108l7-10 6 12", class: "ears" }, head);
+    el("circle", { cx: 126, cy: -86, r: 3, class: "eyelit" }, head);
+    seed = kind === "tiger" ? 97 : 88;
+    if (kind === "tiger") {
+      for (let i = 0; i < 12; i++) { const x = -74 + i * 13.5 + R(-3, 3), top = -96 + Math.abs(i - 6) * 1.2, len = R(18, 30); el("path", { d: `M${f1(x)} ${f1(top)}C${f1(x - 7)} ${f1(top + len * 0.4)} ${f1(x + 5)} ${f1(top + len * 0.7)} ${f1(x - 2)} ${f1(top + len)}`, class: "stripe" }, torso); }
+      for (let i = 0; i < 4; i++) el("path", { d: `M${100 + i * 8} -98C${96 + i * 8} -90 ${102 + i * 8} -84 ${98 + i * 8} -78`, class: "stripe thin" }, head);
+      for (let i = 0; i < 5; i++) el("path", { d: `M${-96 - i * 9} -60c-4 6 2 10-2 16`, class: "stripe thin" }, tail);
+    } else {
+      for (let i = 0; i < 26; i++) el("circle", { cx: f1(R(-70, 80)), cy: f1(R(-84, -50)), r: f1(R(2, 3.6)), class: "rosette" }, torso);
     }
-    // leopard (facing right), low and long, walking a branch
-    {
-      const g = el("g", { class: "animal leopard" }, svg);
-      const legs = [leg(g, -50, -36, 36, 13), leg(g, 44, -36, 36, 13), leg(g, -34, -34, 34, 12, "body dim"), leg(g, 58, -34, 34, 12, "body dim")];
-      part(g, "M-70-40C-74-64-40-74 0-72C40-72 70-70 78-56C84-44 74-34 60-34H-60C-70-34-70-36-70-40Z");
-      part(g, "M70-62C78-80 104-84 114-70C120-60 116-48 104-46C92-44 80-48 70-50Z");
-      el("path", { d: "M84-78l4-8 5 7M98-80l5-8 4 9", class: "ears" }, g);
-      el("path", { d: "M-70-54C-110-56-130-40-126-10C-124 4-112 6-110-6", class: "tail" }, g);
-      seed = 88; for (let i = 0; i < 22; i++) el("circle", { cx: f1(R(-60, 66)), cy: f1(R(-68, -42)), r: f1(R(1.6, 3.2)), class: "spot" }, g);
-      animals.leopard = { g, legs };
+    return { g, legs };
+  };
+  const elephant = (parent, scale, cls = "") => {
+    const g = el("g", { class: "animal elephant " + cls }, parent), inner = el("g", { transform: `scale(${scale})` }, g);
+    const legs = [leg(inner, -52, -78, 78, 30), leg(inner, 50, -78, 78, 30), leg(inner, -30, -74, 74, 28, "body dim"), leg(inner, 70, -74, 74, 28, "body dim")];
+    const tail = idle(inner, "tail-swing slow", -88, -128);
+    el("path", { d: "M-88-128C-100-120-104-100-100-80", class: "tail" }, tail);
+    part(inner, "M-88-110C-96-160-50-196 10-196C70-196 104-170 110-130C114-100 104-80 86-72H-74C-90-80-86-96-88-110Z");
+    const trunk = idle(inner, "trunk-sway", 130, -120);
+    part(trunk, "M96-176C124-190 158-176 160-146C162-126 154-112 146-100C148-80 150-50 156-30C160-18 150-12 144-24C136-44 132-70 126-88C116-86 104-96 98-110Z");
+    el("path", { d: "M138-104C150-98 160-100 166-110", class: "tusk" }, trunk);
+    const ear = idle(inner, "ear-flap", 90, -150);
+    part(ear, "M88-170C70-176 56-150 62-124C68-104 86-100 100-112C104-140 100-162 88-170Z", "ear");
+    return { g, legs };
+  };
+  const peacock = (parent) => {
+    const g = el("g", { class: "animal peacock" }, parent);
+    const fan = el("g", { class: "fan" }, el("g", { transform: "translate(-6 -64)" }, g));
+    for (let i = 0; i < 31; i++) {
+      const a = -Math.PI * 0.97 + (i / 30) * Math.PI * 0.94, L = 170 + (i % 2) * 14;
+      const x = Math.cos(a) * L, y = Math.sin(a) * L;
+      el("path", { d: `M0 0Q${f1(x * 0.5 + 6)} ${f1(y * 0.5)} ${f1(x)} ${f1(y)}`, class: "quill" }, fan);
+      el("ellipse", { cx: f1(x), cy: f1(y), rx: 11, ry: 15, transform: `rotate(${f1(a * 57.3 + 90)} ${f1(x)} ${f1(y)})`, class: "eye-outer" }, fan);
+      el("ellipse", { cx: f1(x), cy: f1(y), rx: 7, ry: 10, transform: `rotate(${f1(a * 57.3 + 90)} ${f1(x)} ${f1(y)})`, class: "eye-ring" }, fan);
+      el("circle", { cx: f1(x), cy: f1(y), r: 4, class: "eye-inner" }, fan);
     }
-    // parrot, the guide: flies ahead between scenes
-    {
-      const g = el("g", { class: "animal parrot" }, svg);
-      part(g, "M-30 0C-20-18 10-24 30-12C40-6 40 6 28 10C10 16-14 14-30 0Z", "green");
-      el("path", { d: "M-28 2L-80 22L-78 14L-30-4Z", class: "green tailp" }, g);
-      el("path", { d: "M30-10C38-12 44-6 40 0C38-4 34-6 30-6Z", class: "beak-red" }, g);
-      const wing = el("g", { class: "wing" }, g);
-      el("path", { d: "M-4-6C-20-40 10-60 24-52C10-40 6-22 6-6Z", class: "green dark" }, wing);
-      animals.parrot = { g, wing };
-    }
-    // deer in the far mist
-    {
-      const g = el("g", { class: "animal deer far-animal" }, svg);
-      const legs = [leg(g, -26, -50, 50, 6), leg(g, 24, -50, 50, 6), leg(g, -16, -48, 48, 5, "body dim"), leg(g, 32, -48, 48, 5, "body dim")];
-      part(g, "M-40-52C-44-70-20-78 10-76C34-74 44-66 42-54C40-46 30-44 20-46H-30C-38-46-40-48-40-52Z");
-      part(g, "M30-70C34-90 40-104 52-108C60-110 66-104 62-98C56-92 50-84 44-66Z");
-      el("path", { d: "M50-108C46-124 40-130 34-134M50-108C52-124 58-132 66-136M44-118L36-122M54-122L62-124", class: "antler" }, g);
-      animals.deer = { g, legs };
-    }
+    part(g, "M-10-40C-170-40-230-22-250-6C-190-14-90-16-12-22Z", "train");
+    leg(g, 0, -30, 30, 4, "thin"); leg(g, 14, -30, 30, 4, "thin");
+    part(g, "M-26-40C-30-70 0-84 22-74C32-70 34-56 30-44C20-30-10-28-26-40Z", "plume");
+    const head = idle(g, "head-bob", 30, -76);
+    part(head, "M18-70C22-96 24-118 34-130C42-138 52-132 50-122C46-110 40-96 34-72Z", "plume");
+    el("path", { d: "M50-124l12 4-12 3", class: "beak" }, head);
+    for (let i = 0; i < 3; i++) el("circle", { cx: 36 + i * 4, cy: -142 - i * 2, r: 2.6, class: "crest" }, head);
+    return { g, fan };
+  };
+  const parrot = (parent) => {
+    const g = el("g", { class: "animal parrot" }, parent);
+    part(g, "M-30 0C-20-18 10-24 30-12C40-6 40 6 28 10C10 16-14 14-30 0Z", "green");
+    el("path", { d: "M-28 2L-90 26L-88 16L-30-4Z", class: "green tailp" }, g);
+    el("path", { d: "M30-10C40-12 46-4 40 2C38-4 34-6 30-6Z", class: "beak-red" }, g);
+    el("circle", { cx: 26, cy: -8, r: 2, class: "eyelit" }, g);
+    const wing = el("g", { class: "wing" }, g);
+    el("path", { d: "M-4-6C-24-46 12-68 28-58C12-44 6-24 6-6Z", class: "green dark" }, wing);
+    return { g, wing };
+  };
+  const deer = (parent) => {
+    const g = el("g", { class: "animal deer" }, parent);
+    const legs = [leg(g, -26, -50, 50, 6), leg(g, 24, -50, 50, 6), leg(g, -16, -48, 48, 5, "body dim"), leg(g, 32, -48, 48, 5, "body dim")];
+    part(g, "M-40-52C-44-70-20-78 10-76C34-74 44-66 42-54C40-46 30-44 20-46H-30C-38-46-40-48-40-52Z");
+    const head = idle(g, "head-bob slow", 40, -70);
+    part(head, "M30-70C34-90 40-104 52-108C60-110 66-104 62-98C56-92 50-84 44-66Z");
+    el("path", { d: "M50-108C46-124 40-130 34-134M50-108C52-124 58-132 66-136M44-118L36-122M54-122L62-124", class: "antler" }, head);
+    return { g, legs };
+  };
+  const fauna = $("#fauna");
+  if (fauna) {
+    const svg = el("svg", { viewBox: "0 0 1600 1000", preserveAspectRatio: "xMidYMid slice" }, fauna);
+    animals.deer = deer(svg); animals.deer.g.classList.add("far-animal");
+    animals.tiger = bigCat(svg, "tiger");
+    animals.elephant = elephant(svg, 1); animals.calf = elephant(svg, 0.55, "calf");
+    animals.peacock = peacock(svg);
+    animals.leopard = bigCat(svg, "leopard");
+    animals.parrot = parrot(svg);
+    // dew drops that fall from the canopy as you walk
+    animals.drops = Array.from({ length: 6 }, (_, i) => el("ellipse", { rx: 2.2, ry: 3.4, class: "drop", "data-i": i }, svg));
   }
+  // the hero gets its own tiger, prowling between the banyan roots on the side away from the text
+  const heroF = $("#heroFauna");
+  if (heroF) { animals.heroTiger = bigCat(heroF, "tiger"); animals.heroTiger.g.style.opacity = "1"; }
 
   // ------------------------------------------------------------------ the parrot in the canopy panel, waveforms, stamp, calendar
   const tota = $("#tota");

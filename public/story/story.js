@@ -79,9 +79,11 @@
   };
   const show = (an, on) => { if (an) an.g.style.opacity = on.toFixed(2); };
 
-  let scene = -1, lastParrot = false, lastLeafFall = false;
+  let scene = -1, lastParrot = false, lastLeafFall = false, wasMet = false;
+  const header = $(".top");
   const tick = () => {
     const y = scrollY;
+    header?.classList.toggle("scrolled", y > 40);
 
     // parallax: each depth slides at its own speed; tiles repeat so the forest never ends
     for (const L of layers) {
@@ -107,6 +109,15 @@
     card.style.opacity = (smooth(0.4, 0.55, hp) * (1 - smooth(0.93, 1, hp))).toFixed(3);
     card.style.transform = `translate(-50%, ${lerp(30, -50, cp).toFixed(1)}%) scale(${lerp(0.2, 1, cp).toFixed(3)})`;
 
+    if (A.heroTiger) {
+      pose(A.heroTiger, lerp(1330, 1060, smooth(0, 0.5, hp)), 975, 2.2, y * 0.02 + 0.6, true, 15);
+      A.heroTiger.g.style.opacity = (1 - smooth(0.45, 0.7, hp)).toFixed(2);
+    }
+    (A.drops || []).forEach((d, i) => {
+      const dy = ((y * 0.7 + i * 190) % 1150) - 60;
+      d.setAttribute("cx", (980 + i * 105).toFixed(0)); d.setAttribute("cy", dy.toFixed(0));
+      d.style.opacity = hp > 0.6 ? 0.85 : 0;
+    });
     // which place are we in? cross-fade the scenery and light
     let cur = 0;
     for (const s of sections) { const r = s.el.getBoundingClientRect(); if (r.top < innerHeight * 0.55) cur = s.scene; }
@@ -131,6 +142,8 @@
     const met = ap > 0.64;
     gapGlow?.classList.toggle("on", ap > 0.38 && !met);
     gapGlow?.classList.toggle("met", met);
+    if (met && !wasMet && window.__mist) window.__mist.burst = { x: innerWidth * 0.5, y: innerHeight * 0.22 };
+    wasMet = met;
     knot?.classList.toggle("on", met);
     if (leaveTerm) {
       leaveTerm.classList.toggle("resolved", met);
@@ -170,35 +183,42 @@
       due.textContent = "₹" + v.toLocaleString("en-IN");
     }
 
+    // sunrise: the light grows as you walk into the finale
+    const fEl = $("#enter"), fpr = fEl ? prog(fEl) : 0;
+    document.body.style.setProperty("--sun", smooth(0.1, 0.6, fpr).toFixed(3));
+
     // animals: walk with the scroll
     const W = 1600;
     // elephant and calf amble along the stream, and again through the waterfall clearing
-    const eP = vp > 0 && vp < 1 ? vp : lp > 0 && lp < 1 ? lp : -1;
+    const eP = lp > 0 && lp < 1 ? lp : -1;
     show(A.elephant, eP >= 0 ? smooth(0.02, 0.12, eP) * (1 - smooth(0.88, 0.98, eP)) : 0);
     show(A.calf, eP >= 0 ? smooth(0.05, 0.15, eP) * (1 - smooth(0.9, 1, eP)) : 0);
     if (eP >= 0) {
-      const ex = lerp(-260, W + 260, eP), walked = y * 0.018;
-      pose(A.elephant, ex, 968, 0.92, walked);
-      pose(A.calf, ex - 210, 972, 0.92, walked * 1.25);
+      const ex = lerp(W + 380, 1120, smooth(0, 0.7, eP)), walked = y * 0.018;  // the right half, clear of the text column
+      pose(A.elephant, ex, 990, 1.55, walked, true);
+      pose(A.calf, ex + 300, 992, 1.55, walked * 1.25, true);
     }
+    // the tiger prowls through the ferns by the stream, on the right
+    show(A.tiger, vp > 0 && vp < 1 ? smooth(0.03, 0.12, vp) * (1 - smooth(0.9, 1, vp)) : 0);
+    if (vp > 0 && vp < 1) pose(A.tiger, lerp(W + 420, 1060, smooth(0, 0.75, vp)), 992, 2.4, y * 0.02, true, 16);
     // the peacock struts in the arch and fans its tail when they agree
     show(A.peacock, ap > 0 && ap < 1 ? smooth(0.05, 0.15, ap) * (1 - smooth(0.92, 1, ap)) : 0);
     if (A.peacock && ap > 0 && ap < 1) {
-      pose(A.peacock, lerp(-260, 560, smooth(0.05, 0.6, ap)), 970, 0.95, 0);
-      A.peacock.fan.style.transform = `scale(${lerp(0.08, 1, smooth(0.64, 0.74, ap)).toFixed(3)})`;
+      pose(A.peacock, lerp(W + 260, 1180, smooth(0.05, 0.6, ap)), 985, 1.25, 0, true);
+      A.peacock.fan.style.transform = `scale(${lerp(0.08, 1, smooth(0.6, 0.66, ap)).toFixed(3)})`;  // opens as the vines knot
     }
     // the leopard pads along the canopy branch
     show(A.leopard, pp > 0 && pp < 1 ? smooth(0.05, 0.15, pp) * (1 - smooth(0.9, 1, pp)) : 0);
-    if (pp > 0 && pp < 1) pose(A.leopard, lerp(-160, W + 160, pp), 296, 0.9, y * 0.03, false, 18);
+    if (pp > 0 && pp < 1) pose(A.leopard, lerp(W + 300, 1120, smooth(0, 0.6, pp)), 172, 1.4, y * 0.02, true, 14);
     // a deer drifts through the far mist on the forest floor and stump scenes
     const dP = sp > 0 && sp < 1 ? sp : mp > 0 && mp < 1 ? mp : -1;
     show(A.deer, dP >= 0 ? 0.55 * smooth(0.05, 0.15, dP) * (1 - smooth(0.88, 0.98, dP)) : 0);
-    if (dP >= 0) pose(A.deer, lerp(W + 120, -120, dP), 780, 0.7, y * 0.025, true, 16);
+    if (dP >= 0) pose(A.deer, lerp(W + 120, 900, dP), 800, 0.85, y * 0.025, true, 16);
     // the parrot guides you between places
     const guide = hp > 0.7 && scene < 7;
     show(A.parrot, guide ? 0.95 : 0);
     if (A.parrot && guide) {
-      const gx = (y * 0.45) % (W + 300) - 150, gy = 150 + Math.sin(y * 0.004) * 50;
+      const gx = 900 + ((y * 0.35) % 800), gy = 140 + Math.sin(y * 0.004) * 40;  // flies ahead on the right, never over the headlines
       A.parrot.g.setAttribute("transform", `translate(${gx.toFixed(1)} ${gy.toFixed(1)}) scale(.9)`);
       A.parrot.wing.setAttribute("transform", `rotate(${(Math.sin(y * 0.06) * 28).toFixed(1)} 6 -6)`);
     }
