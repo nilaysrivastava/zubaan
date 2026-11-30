@@ -42,7 +42,7 @@ export function agentReply(text: string): "yes" | "no" | "unknown" {
     .replace(/[.!?।]+$/g, "")
     .trim();
   if (
-    /^(yes(?: please| confirm| that is right| that.s right)?|that.s right|correct|confirm(?: it)?|okay|ok|haan|han|haudu|sari|हाँ|हां|जी हाँ|हाँ सही है|ठीक है|ಹೌದು|ಹೌದು ಸರಿಯಾಗಿದೆ|ಸರಿ)$/.test(
+    /^(yes(?: please| confirm| that is right| that.s right)?|that.s right|correct|confirm(?: it)?|okay|ok|haan|han|haudu|howdu|sari|हाँ|हां|जी हाँ|हाँ सही है|ठीक है|ಹೌದು|ಹೌದು ಸರಿಯಾಗಿದೆ|ಸರಿ)$/.test(
       s,
     )
   )
@@ -263,7 +263,7 @@ export function parseIntent(text: string, today: string): Intent {
         s,
       ),
     leave =
-      /\b(leave|day off|not coming|not be coming|not come|absent|time off|holiday|won't (?:come|work|be coming)|can't (?:come|work)|half day|chh?utti|chhuti|nahi aa\w*|nahin aa\w*|na aa\w*|nahi aa paa\w*|aadha din|raje|barolla|baralla|barodilla|baruvudilla)\b|छुट्टी|नहीं आ|नही आ|आधा दिन|ರಜೆ|ಬರುವುದಿಲ್ಲ|ಬರಲ್ಲ/.test(
+      /\b(leave|day off|not coming|not be coming|not come|absent|time off|holiday|won't (?:come|work|be coming)|can't (?:come|work)|half day|chh?utti|chhuti|nahi aa\w*|nahin aa\w*|na aa\w*|nahi aa paa\w*|aadha din|raje|barolla|baralla|barodilla|baruvudilla|barlilla)\b|छुट्टी|नहीं आ|नही आ|आधा दिन|ರಜೆ|ಬರುವುದಿಲ್ಲ|ಬರಲ್ಲ|ಬರಲಿಲ್ಲ/.test(
         s,
       );
   if (Number(advance) + Number(extra) + Number(leave) > 1)

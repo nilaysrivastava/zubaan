@@ -145,7 +145,7 @@ export const ui: Record<
 const romanHindi =
   /\b(?:main|mai|mujhe|mera|meri|mere|hai|hain|nahi|nahin|kal|aaj|parso|aaungi|aaunga|chhutti|chutti|kitna|kitne|kitni|paise|paisa|mila|mili|milega|tankhwah|pagaar|kya|kyun|haan|ji|bhi|wala|wali|dijiye|karo|kaam|aadha|udhaar|baaki|samjhauta|vaada)\b/g;
 const romanKannada =
-  /\b(?:naanu|nanage|nanna|naale|ninne|ivattu|illa|beku|beda|barolla|baralla|raje|sambala|eshtu|kelasa|haudu|maadi|hogi|banni|ide|alla|mungada)\b/g;
+  /\b(?:naanu|nanage|nanna|naale|ninne|ivattu|illa|beku|beda|barolla|baralla|raje|sambala|eshtu|kelasa|haudu|howdu|barlilla|bhanuvara|maadi|hogi|banni|ide|alla|mungada)\b/g;
 const englishWords =
   /\b(?:i|am|is|the|my|me|will|not|coming|tomorrow|today|yesterday|what|how|much|pay|leave|day|off|please|explain|received|salary|make|new|promise|show)\b/g;
 export function detectLanguage(text: string): Lang | undefined {

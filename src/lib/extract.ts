@@ -74,9 +74,8 @@ export function normaliseNumbers(input: string) {
       /(\d+(?:\.\d+)?)\s*(?:hazaar|hazar|hajar|हज़ार|हजार|saavira|savira|ಸಾವಿರ|thousand)(?:\s*(?:and\s*)?(\d+)\s*(?:sau|सौ|nooru|ನೂರು|hundred))?(?![\p{L}])/gu,
       (_, n, m) => String(Number(n) * 1000 + (m ? Number(m) * 100 : 0)),
     )
-    .replace(
-      /(\d+)\s*(?:sau|सौ|nooru|ನೂರು|hundred)(?![\p{L}])/gu,
-      (_, n) => String(Number(n) * 100),
+    .replace(/(\d+)\s*(?:sau|सौ|nooru|ನೂರು|hundred)(?![\p{L}])/gu, (_, n) =>
+      String(Number(n) * 100),
     );
   return s
     .replace(/(\d),(?=\d{3})/g, "$1")
@@ -101,10 +100,18 @@ export function extractConservative(input: string): {
       "monthly_pay",
       /(\d+(?:\.\d+)?)\s*(?:rupees|rupaye|रुपये|ರೂಪಾಯಿ)?\s*(?:per month|a month|monthly|mahina|महीना)/,
     );
+  if (terms.monthly_pay === null)
+    put(
+      "monthly_pay",
+      /(\d+(?:\.\d+)?)\s*(?:rupees|rupaye|rupayi|ರೂಪಾಯಿ)?\s*(?:salary|sambala|ಸಂಬಳ)/,
+    );
   put(
     "paid_leaves_per_month",
     /(\d+(?:\.\d+)?)\s*(?:paid leaves?|paid chhutti|paid raje|ವೇತನ ಸಹಿತ ರಜೆ)/,
   );
+  // in a promise, a bare "naalku raje" (four leaves) means paid leaves a month
+  if (terms.paid_leaves_per_month === null)
+    put("paid_leaves_per_month", /(\d+(?:\.\d+)?)\s*(?:raje|ರಜೆ)/);
   put(
     "leave_deduction_per_day",
     /(?:deduct(?:ion)?|kat(?:ega)?|कटेगा)\s*(?:of|is)?\s*(?:₹|rs)?\s*(\d+(?:\.\d+)?)/,
@@ -145,6 +152,20 @@ export function extractConservative(input: string): {
       ).test(s)
     )
       terms.weekly_off = day;
+  // Kannada weekday names: "bhanuvara raje" is Sunday off
+  const kannadaDays = [
+    "bhanuvara|bhanuvaara|ಭಾನುವಾರ",
+    "somavara|somavaara|ಸೋಮವಾರ",
+    "mangalavara|mangalavaara|ಮಂಗಳವಾರ",
+    "budhavara|budhavaara|ಬುಧವಾರ",
+    "guruvara|guruvaara|ಗುರುವಾರ",
+    "shukravara|shukravaara|ಶುಕ್ರವಾರ",
+    "shanivara|shanivaara|ಶನಿವಾರ",
+  ];
+  kannadaDays.forEach((names, i) => {
+    if (new RegExp(`(?:${names})\\s*(?:raje|ರಜೆ|off|chhutti)`).test(s))
+      terms.weekly_off = weekdays[i];
+  });
   if (/mon(?:day)?\s*(?:to|-)\s*sat(?:urday)?/.test(s))
     terms.days = "Monday–Saturday";
   const date = s.match(

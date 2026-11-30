@@ -4,7 +4,7 @@ export function classifyReply(text: string): "yes" | "no" | "unknown" {
   const s = text.toLowerCase().trim();
   if (/\b(no|nahi|nahin|illa|galat|beda|disagree)\b|नहीं|नही|ಇಲ್ಲ|ಬೇಡ/.test(s))
     return "no";
-  if (/\b(yes|haan|han|sari|okay|ok|agree|theek|haudu)\b|हाँ|हां|ಸರಿ|ಹೌದು/.test(s))
+  if (/\b(yes|haan|han|sari|okay|ok|agree|theek|haudu|howdu)\b|हाँ|हां|ಸರಿ|ಹೌದು/.test(s))
     return "yes";
   return "unknown";
 }

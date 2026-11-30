@@ -39,7 +39,7 @@ describe("romanized and native-script Kannada without cloud AI", () => {
     });
   });
 
-  it.each(["haudu", "sari", "ಹೌದು", "ಸರಿ"])("%s means yes", (word) => {
+  it.each(["haudu", "howdu", "sari", "ಹೌದು", "ಸರಿ"])("%s means yes", (word) => {
     expect(agentReply(word)).toBe("yes");
     expect(classifyReply(word)).toBe("yes");
   });
@@ -78,5 +78,44 @@ describe("romanized and native-script Kannada without cloud AI", () => {
   it("detects Kannada in romanized and native script", () => {
     expect(detectLanguage("naale barolla")).toBe("kn-IN");
     expect(detectLanguage("ನಾಳೆ ರಜೆ ಬೇಕು")).toBe("kn-IN");
+  });
+  it("ninne barlilla is a day off yesterday", () => {
+    expect(parseIntent("ninne barlilla", today)).toMatchObject({
+      kind: "entry",
+      type: "leave",
+      date: "2026-11-29",
+    });
+    expect(parseIntent("ನಿನ್ನೆ ಬರಲಿಲ್ಲ", today)).toMatchObject({
+      kind: "entry",
+      type: "leave",
+      date: "2026-11-29",
+    });
+  });
+
+  it("reads Kannada weekday names for the weekly off", () => {
+    expect(extractConservative("bhanuvara raje").terms.weekly_off).toBe(
+      "Sunday",
+    );
+    expect(extractConservative("ಭಾನುವಾರ ರಜೆ").terms.weekly_off).toBe("Sunday");
+    expect(extractConservative("shanivara raje").terms.weekly_off).toBe(
+      "Saturday",
+    );
+  });
+
+  it("reads bare raje counts and amount-first salary in a promise", () => {
+    const { terms } = extractConservative(
+      "6000 sambala, naalku raje, bhanuvara raje",
+    );
+    expect(terms.monthly_pay).toBe(6000);
+    expect(terms.paid_leaves_per_month).toBe(4);
+    expect(terms.weekly_off).toBe("Sunday");
+    expect(terms.pay_date).toBeNull();
+  });
+
+  it("still treats sambala barlilla as unpaid, not a day off", () => {
+    expect(parseIntent("sambala barlilla", today)).toMatchObject({
+      kind: "payment",
+      status: "none",
+    });
   });
 });
