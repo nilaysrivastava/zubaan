@@ -8,7 +8,6 @@ import {
 } from "react";
 import AuthProvider, { useAuth } from "./AuthProvider";
 import AuthScreen from "./AuthScreen";
-import Landing from "../landing/Landing";
 import VoiceWorkspace from "../agent/VoiceWorkspace";
 import WorkspaceHeader from "../components/WorkspaceHeader";
 import type { RecordTarget } from "../lib/navigation";
@@ -44,12 +43,6 @@ function Router() {
     }
   }
   const [mode, setMode] = useState<"voice" | "records">("voice");
-  // Visitors see the landing page first; returning users and "#signin" links skip it.
-  const [signingIn, setSigningIn] = useState(
-    () =>
-      location.hash === "#signin" ||
-      sessionStorage.getItem("zubaan-signin") === "1",
-  );
   useEffect(() => {
     setMode("voice");
     setTarget(undefined);
@@ -73,15 +66,6 @@ function Router() {
       <div className="records-loading" role="status" aria-busy="true">
         Opening your space…
       </div>
-    );
-  if (!auth.user && !signingIn)
-    return (
-      <Landing
-        onSignIn={() => {
-          sessionStorage.setItem("zubaan-signin", "1");
-          setSigningIn(true);
-        }}
-      />
     );
   if (!auth.user) return <AuthScreen />;
   sessionStorage.setItem("zubaan-storage-scope", auth.user.id);
