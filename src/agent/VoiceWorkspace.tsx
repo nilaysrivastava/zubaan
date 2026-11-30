@@ -734,7 +734,7 @@ export default function VoiceWorkspace({
         `Leave deduction: ${currency(pay.deduction)}`,
         `Confirmed extra work: ${currency(pay.bonus)}`,
         `Confirmed advances: ${currency(pay.advances)}`,
-        `${pay.excluded.length} pending or disputed entries left out`,
+        `${pay.excluded.length} pending or disputed ${pay.excluded.length === 1 ? "entry" : "entries"} left out`,
         ...pay.notes,
       ];
       say(
@@ -2154,7 +2154,7 @@ export default function VoiceWorkspace({
                 placeholder={
                   reply.text
                     ? "Ask your next question…"
-                    : "Or type what you need…"
+                    : "Or type, or dictate with Wispr Flow…"
                 }
                 autoComplete="off"
               />

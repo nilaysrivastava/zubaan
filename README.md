@@ -76,7 +76,7 @@ Open http://localhost:3001. Or use Docker:
 docker compose up --build
 ```
 
-(The Docker setup hasn't been tested on our machines yet.)
+Tested on 30 November 2026 with no `.env` and no keys: the image builds (running all 152 tests during the build), starts on port 3001 with local SQLite, and the public demo works.
 
 Without keys, everything works except cloud speech and AI understanding: typed or browser-speech requests go through the rule parser. To enable the smarter voice, set `GROQ_API_KEY` (server-only, never `VITE_*`). See [.env.example](.env.example) for all options and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for hosting.
 
