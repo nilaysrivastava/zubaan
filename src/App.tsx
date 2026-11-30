@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import UpiPay from "./components/UpiPay";
+import PaydayReminder from "./components/PaydayReminder";
+import BothSides from "./components/BothSides";
 import {
   AudioLines,
   ArrowUpRight,
@@ -849,7 +851,7 @@ export default function App({
                     <HeartHandshake size={21} />
                   </span>
                   <div>
-                    <small>Shared promises</small>
+                    <small>{words.shared}</small>
                     <strong>
                       {store.promises.length.toString().padStart(2, "0")}
                     </strong>
@@ -861,7 +863,7 @@ export default function App({
                     <Clock3 size={21} />
                   </span>
                   <div>
-                    <small>Waiting for a response</small>
+                    <small>{words.waiting}</small>
                     <strong>
                       {store.promises
                         .flatMap((p) => p.entries)
@@ -877,7 +879,7 @@ export default function App({
                     <Wallet size={21} />
                   </span>
                   <div>
-                    <small>Recorded income</small>
+                    <small>{words.income}</small>
                     <strong>
                       {currency(
                         store.promises
@@ -946,7 +948,7 @@ export default function App({
                     </p>
                     <div className="promise-card-values">
                       <div>
-                        <small>Monthly pay</small>
+                        <small>{words.monthlyPay}</small>
                         <strong>
                           {displayTerm(
                             "monthly_pay",
@@ -1066,7 +1068,7 @@ export default function App({
                   }}
                 >
                   <Plus size={18} />
-                  Log a day
+                  {words.logDay}
                 </button>
               </div>
               <div className="role-bar">
@@ -1245,11 +1247,23 @@ export default function App({
                               {e.status}
                             </span>
                           </strong>
-                          <p>{e.note}</p>
+                          {e.status === "disputed" ? (
+                            <BothSides
+                              entry={e}
+                              names={{
+                                worker: p.people.worker.name,
+                                employer: p.people.employer.name,
+                              }}
+                            />
+                          ) : (
+                            <p>{e.note}</p>
+                          )}
                           <small>
                             {e.date} · Added by {p.people[e.createdBy].name}
                           </small>
-                          {e.response && <p className="muted">{e.response}</p>}
+                          {e.response && e.status !== "disputed" && (
+                            <p className="muted">{e.response}</p>
+                          )}
                           {e.status === "disputed" && (
                             <small className="dispute-note">
                               Excluded from pay. Zubaan does not decide this
@@ -1296,7 +1310,7 @@ export default function App({
                 <>
                   <div className="section-title payday-title">
                     <div>
-                      <h2>Every rupee, explained.</h2>
+                      <h2>{words.paydayTitle}</h2>
                       <p>
                         Calculated from the promise version effective for this
                         month.
@@ -1320,7 +1334,7 @@ export default function App({
                         </span>
                         <h3>Here’s how it adds up.</h3>
                         <div className="pay-line">
-                          <span>Monthly pay</span>
+                          <span>{words.monthlyPay}</span>
                           <strong>
                             {pay.base === null
                               ? "Not agreed"
@@ -1329,7 +1343,7 @@ export default function App({
                         </div>
                         <div className="pay-line">
                           <span>
-                            Leave deduction
+                            {words.leaveDeduction}
                             <small>
                               {pay.leaves} days taken · {pay.paid ?? "No"} paid
                               leaves agreed
@@ -1339,13 +1353,13 @@ export default function App({
                         </div>
                         <div className="pay-line">
                           <span>
-                            Confirmed extra work
+                            {words.extraWork}
                             <small>{pay.extraDays} day(s)</small>
                           </span>
                           <strong>+ {currency(pay.bonus)}</strong>
                         </div>
                         <div className="pay-line">
-                          <span>Confirmed advances</span>
+                          <span>{words.advances}</span>
                           <strong>− {currency(pay.advances)}</strong>
                         </div>
                         <div className="pay-total">
@@ -1380,6 +1394,15 @@ export default function App({
                           )}
                           label="Hear the working"
                         />
+                        {typeof monthly?.terms.pay_date === "number" && (
+                          <PaydayReminder
+                            payDate={monthly.terms.pay_date}
+                            worker={p.people.worker.name}
+                            employer={p.people.employer.name}
+                            uid={p.id}
+                            today={new Date().toISOString().slice(0, 10)}
+                          />
+                        )}
                       </section>
                       <aside>
                         {role === "employer" &&
@@ -1396,7 +1419,7 @@ export default function App({
                           <span className="round-icon">
                             <Wallet />
                           </span>
-                          <h3>Did the money arrive?</h3>
+                          <h3>{words.moneyArrived}</h3>
                           <p>
                             Only {p.people.worker.name} records what they
                             actually received.

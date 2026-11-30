@@ -35,7 +35,8 @@ export type Dialog =
   | { kind: "invite" | "deal" | "effective"; rowId: string }
   | { kind: "review"; rowId: string; revision: number; key: TermKey }
   | { kind: "final"; rowId: string; revision: number }
-  | { kind: "change"; rowId: string; key: TermKey };
+  | { kind: "change"; rowId: string; key: TermKey }
+  | { kind: "reason"; rowId: string; entryId: string };
 export type Card = {
   title: string;
   value?: string;

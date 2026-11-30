@@ -109,6 +109,18 @@ export const ui: Record<
     hello: string;
     subtitle: string;
     yourPromises: string;
+    talk: string;
+    recordsTab: string;
+    shared: string;
+    waiting: string;
+    income: string;
+    monthlyPay: string;
+    logDay: string;
+    paydayTitle: string;
+    leaveDeduction: string;
+    extraWork: string;
+    advances: string;
+    moneyArrived: string;
   }
 > = {
   "en-IN": {
@@ -119,6 +131,18 @@ export const ui: Record<
     hello: "Your agreements",
     subtitle: "What you both agreed, what’s waiting, and what you’ve been paid.",
     yourPromises: "Your promises",
+    talk: "Talk",
+    recordsTab: "Records",
+    shared: "Shared promises",
+    waiting: "Waiting for a response",
+    income: "Recorded income",
+    monthlyPay: "Monthly pay",
+    logDay: "Log a day",
+    paydayTitle: "Every rupee, explained.",
+    leaveDeduction: "Leave deduction",
+    extraWork: "Confirmed extra work",
+    advances: "Confirmed advances",
+    moneyArrived: "Did the money arrive?",
   },
   "hi-IN": {
     home: "मेरे वादे",
@@ -128,6 +152,18 @@ export const ui: Record<
     hello: "आपके समझौते",
     subtitle: "आप दोनों ने क्या तय किया, क्या बाकी है, और कितना पैसा मिला।",
     yourPromises: "आपके वादे",
+    talk: "बात करें",
+    recordsTab: "रिकॉर्ड",
+    shared: "साझा वादे",
+    waiting: "जवाब का इंतज़ार",
+    income: "दर्ज आय",
+    monthlyPay: "महीने की तनख्वाह",
+    logDay: "दिन दर्ज करें",
+    paydayTitle: "हर रुपये का हिसाब।",
+    leaveDeduction: "छुट्टी की कटौती",
+    extraWork: "पक्का अतिरिक्त काम",
+    advances: "पक्के एडवांस",
+    moneyArrived: "क्या पैसा मिला?",
   },
   "kn-IN": {
     home: "ನನ್ನ ಮಾತುಗಳು",
@@ -137,6 +173,18 @@ export const ui: Record<
     hello: "ನಿಮ್ಮ ಒಪ್ಪಂದಗಳು",
     subtitle: "ನೀವಿಬ್ಬರೂ ಒಪ್ಪಿದ್ದು, ಬಾಕಿ ಇರುವುದು ಮತ್ತು ಬಂದ ಹಣ.",
     yourPromises: "ನಿಮ್ಮ ಒಪ್ಪಂದಗಳು",
+    talk: "ಮಾತನಾಡಿ",
+    recordsTab: "ದಾಖಲೆಗಳು",
+    shared: "ಹಂಚಿದ ಒಪ್ಪಂದಗಳು",
+    waiting: "ಉತ್ತರಕ್ಕೆ ಕಾಯುತ್ತಿದೆ",
+    income: "ದಾಖಲಾದ ಆದಾಯ",
+    monthlyPay: "ತಿಂಗಳ ಸಂಬಳ",
+    logDay: "ದಿನ ದಾಖಲಿಸಿ",
+    paydayTitle: "ಪ್ರತಿ ರೂಪಾಯಿಯ ಲೆಕ್ಕ.",
+    leaveDeduction: "ರಜೆ ಕಡಿತ",
+    extraWork: "ಖಚಿತ ಹೆಚ್ಚುವರಿ ಕೆಲಸ",
+    advances: "ಖಚಿತ ಮುಂಗಡ",
+    moneyArrived: "ಹಣ ಬಂತೇ?",
   },
 };
 
