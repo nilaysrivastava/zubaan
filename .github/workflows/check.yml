@@ -15,7 +15,8 @@ jobs:
       - run: npm run check
   postgres:
     # Production runs on PostgreSQL while local tests use SQLite. Run the
-    # API and account tests against a real PostgreSQL too, so the two can't drift.
+    # account and private-record tests against a real PostgreSQL too, so the two
+    # can't drift. (Anonymous local receipts are SQLite-only by design.)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -41,4 +42,4 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
-      - run: npm test -- tests/api.test.ts tests/accounts.test.ts --fileParallelism=false
+      - run: npm test -- tests/accounts.test.ts
