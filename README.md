@@ -23,7 +23,7 @@ Paper contracts don't fix this. Many workers can't read them, the two people oft
 ### Why it's different
 - **Two voices, equal say.** Each person consents, speaks and approves separately, on their own account.
 - **The AI never decides.** It only interprets requests. It can't approve, calculate money, or save anything without a spoken “yes” after a read-back.
-- **Built for how India speaks.** Hindi, Kannada and English, typed or spoken, in native script *or* romanized Hinglish. Replies follow the language you used.
+- **Built for how India speaks.** Hindi, Kannada, Tamil, Telugu and English, typed or spoken, in native script *or* romanized Hinglish. Replies follow the language you used.
 - **Nothing is hidden.** Every change creates a new sealed version, and both people re-approve it.
 
 ## How it works
@@ -80,7 +80,7 @@ docker compose up --build
 
 Without keys, everything works except cloud speech and AI understanding: typed or browser-speech requests go through the rule parser. To enable the smarter voice, set `GROQ_API_KEY` (server-only, never `VITE_*`). See [.env.example](.env.example) for all options and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for hosting.
 
-`npm run eval` scores request understanding on [60 sample requests](eval/utterances.json) in Hinglish, Hindi, Kannada and English (the rule parser currently gets all 60; `npm run eval -- --ai` scores the cloud model). The set was written by us, not recorded from real users, so treat it as a regression check rather than a field accuracy figure.
+`npm run eval` scores request understanding on [72 sample requests](eval/utterances.json) in Hinglish, Hindi, Kannada, Tamil, Telugu and English (the rule parser currently gets all 72; `npm run eval -- --ai` scores the cloud model). The set was written by us, not recorded from real users, so treat it as a regression check rather than a field accuracy figure.
 
 `npm run check` runs the tests (Vitest), the TypeScript check and the production build. The tests cover pay rules, mismatched terms, sealed versions, account and session security, CSRF, data isolation between accounts, forged approvals, AI output validation and Hinglish/Kannada understanding.
 
@@ -101,6 +101,6 @@ More detail: [AI integration](docs/AI-INTEGRATION.md) · [Voice experience](docs
 
 - WhatsApp voice notes in and out, not just invitations
 - Phone number + OTP sign-in
-- Tamil, Telugu, Bengali and Odia
+- Bengali and Odia
 - Voice-confirmed receipt of payment
 - A gentle check against the state's minimum wage for domestic work, once official rates are confirmed

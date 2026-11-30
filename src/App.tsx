@@ -1275,7 +1275,7 @@ export default function App({
                           <div className="entry-actions">
                             <Listen
                               lang={p.people[role].language}
-                              text={`${p.people[e.createdBy].name}: ${e.note}. ${e.date}. ${t(p.people[role].language, "Is that correct?", "सही है?", "ಸರಿ ನಾ?")}`}
+                              text={`${p.people[e.createdBy].name}: ${e.note}. ${e.date}. ${t(p.people[role].language, "Is that correct?", "सही है?", "ಸರಿ ನಾ?", "சரியா?", "సరేనా?")}`}
                               label="Hear entry"
                             />
                             <button

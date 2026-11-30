@@ -22,7 +22,7 @@ export interface Account {
   username: string;
   display_name: string;
   preferred_role: "worker" | "employer";
-  language: "en-IN" | "hi-IN" | "kn-IN";
+  language: "en-IN" | "hi-IN" | "kn-IN" | "ta-IN" | "te-IN";
 }
 const secureCookies =
   process.env.NODE_ENV === "production" &&
@@ -162,7 +162,7 @@ auth.post("/signup", async (req, res, next) => {
       .extend({
         name: z.string().trim().min(1).max(100),
         role: z.enum(["worker", "employer"]),
-        language: z.enum(["en-IN", "hi-IN", "kn-IN"]),
+        language: z.enum(["en-IN", "hi-IN", "kn-IN", "ta-IN", "te-IN"]),
       })
       .parse(req.body);
     if (

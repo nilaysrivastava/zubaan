@@ -5,7 +5,9 @@ export function normaliseNumbers(input: string) {
   let s = input
     .toLowerCase()
     .replace(/[०-९]/g, (c) => String("०१२३४५६७८९".indexOf(c)))
-    .replace(/[೦-೯]/g, (c) => String("೦೧೨೩೪೫೬೭೮೯".indexOf(c)));
+    .replace(/[೦-೯]/g, (c) => String("೦೧೨೩೪೫೬೭೮೯".indexOf(c)))
+    .replace(/[௦-௯]/g, (c) => String("௦௧௨௩௪௫௬௭௮௯".indexOf(c)))
+    .replace(/[౦-౯]/g, (c) => String("౦౧౨౩౪౫౬౭౮౯".indexOf(c)));
   const phrases: Record<string, string> = {
     "six thousand": "6000",
     "chhe hazaar": "6000",
@@ -63,6 +65,30 @@ export function normaliseNumbers(input: string) {
     आठ: "8",
     नौ: "9",
     दस: "10",
+    ஒன்று: "1",
+    இரண்டு: "2",
+    மூன்று: "3",
+    நான்கு: "4",
+    ஐந்து: "5",
+    ஆறு: "6",
+    ஏழு: "7",
+    எட்டு: "8",
+    ஒன்பது: "9",
+    பத்து: "10",
+    ఒకటి: "1",
+    రెండు: "2",
+    మూడు: "3",
+    నాలుగు: "4",
+    ఐదు: "5",
+    ఆరు: "6",
+    ఏడు: "7",
+    ఎనిమిది: "8",
+    తొమ్మిది: "9",
+    పది: "10",
+    rendu: "2",
+    moonu: "3",
+    anju: "5",
+    aidhu: "5",
   };
   for (const [a, b] of Object.entries(phrases).sort(
     (a, b) => b[0].length - a[0].length,
@@ -71,11 +97,11 @@ export function normaliseNumbers(input: string) {
   // "5 hazaar 8 sau" → 5800, "2 sau" → 200 (Hindi/Kannada multipliers).
   s = s
     .replace(
-      /(\d+(?:\.\d+)?)\s*(?:hazaar|hazar|hajar|हज़ार|हजार|saavira|savira|ಸಾವಿರ|thousand)(?:\s*(?:and\s*)?(\d+)\s*(?:sau|सौ|nooru|ನೂರು|hundred))?(?![\p{L}])/gu,
+      /(\d+(?:\.\d+)?)\s*(?:hazaar|hazar|hajar|हज़ार|हजार|saavira|savira|ಸಾವಿರ|thousand|ஆயிரம்|aayiram|వేయి|వెయ్యి|veyyi|velu|వేలు)(?:\s*(?:and\s*)?(\d+)\s*(?:sau|सौ|nooru|ನೂರು|hundred|நூறு|vandha|వంద))?(?![\p{L}])/gu,
       (_, n, m) => String(Number(n) * 1000 + (m ? Number(m) * 100 : 0)),
     )
     .replace(
-      /(\d+)\s*(?:sau|सौ|nooru|ನೂರು|hundred)(?![\p{L}])/gu,
+      /(\d+)\s*(?:sau|सौ|nooru|ನೂರು|hundred|நூறு|vandha|వంద)(?![\p{L}])/gu,
       (_, n) => String(Number(n) * 100),
     );
   return s

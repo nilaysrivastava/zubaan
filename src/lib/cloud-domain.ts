@@ -18,7 +18,7 @@ import {
 } from "./rules";
 import { addEvent, newDraft, revisionDraft } from "./seed";
 const role = z.enum(["worker", "employer"]),
-  lang = z.enum(["en-IN", "hi-IN", "kn-IN"]);
+  lang = z.enum(["en-IN", "hi-IN", "kn-IN", "ta-IN", "te-IN"]);
 const termValue = z.union([
   z.string().max(300),
   z.number().finite().nonnegative(),

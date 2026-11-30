@@ -123,3 +123,14 @@ describe("parso means two days either way", () => {
     expect(spokenDate("parso chhutti", today)).toBeUndefined();
   });
 });
+
+describe("Tamil and Telugu", () => {
+  it.each([
+    ["நாளை விடுப்பு வேண்டும்", "ta-IN"],
+    ["naalai leevu venum", "ta-IN"],
+    ["రేపు సెలవు కావాలి", "te-IN"],
+    ["repu selavu kavali", "te-IN"],
+  ])("%s → %s", (words, lang) => {
+    expect(detectLanguage(words)).toBe(lang);
+  });
+});
