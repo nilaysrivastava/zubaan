@@ -5606,3 +5606,15 @@ details > p {
   line-height: 1.6;
   margin: 0.2rem 0 0;
 }
+/* Keep the opt-in control compact alongside the label on narrow screens. */
+.agent-ai-consent label,
+label.agent-ai-consent {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:12px;
+}
+.agent-ai-consent p {
+  display:block;
+  text-align:left;
+}
