@@ -444,3 +444,28 @@ body[data-scene="7"] .layer.l0 .far { fill: #f6d2a6; opacity: .3; }
   background: radial-gradient(closest-side, #0b1d12cc, #0b1d1299 70%, transparent); }
 .final .tilde { color: var(--moss-2); }
 @keyframes sunbreath { 0%, 100% { opacity: .04; } 50% { opacity: .1; } }
+
+/* ---------------- nightfall and whimsy (night.js) ---------------- */
+/* a moonlit monsoon night through the first six places; daybreak arrives at the waterfall */
+.sky { background: radial-gradient(120% 80% at 78% 12%, #26405a 0%, #0f2230 38%, #071510 70%, #030a07 100%); }
+body[data-scene="1"] .sky { background: radial-gradient(120% 80% at 70% 14%, #243e57 0%, #0e2230 38%, #08170f 70%, #030a07 100%); }
+body[data-scene="2"] .sky { background: radial-gradient(120% 80% at 66% 12%, #2a4560 0%, #102536 40%, #091a12 72%, #040b08 100%); }
+body[data-scene="3"] .sky { background: radial-gradient(120% 80% at 72% 10%, #2e4c66 0%, #12283a 40%, #0a1d14 72%, #040b08 100%); }
+body[data-scene="4"] .sky { background: radial-gradient(120% 80% at 70% 16%, #2c4258 0%, #122535 40%, #0b1c13 72%, #040b08 100%); }
+body[data-scene="5"] .sky { background: radial-gradient(120% 80% at 60% 18%, #34405a 0%, #182638 40%, #0e1c14 72%, #050c08 100%); }
+.night-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.night-front { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 46; pointer-events: none; }
+html:not(.motion) .night-sky, html:not(.motion) .night-front, html.lite .night-sky, html.lite .night-front { display: none; }
+/* moonlight: cooler rays at night, warm again at daybreak */
+body:not([data-scene="6"]):not([data-scene="7"]) .rays i { background: linear-gradient(180deg, #dbeaff55, #dbeaff12 60%, transparent); }
+/* the elephant lifts its trunk and showers its back */
+.elephant.spray .trunk-sway { animation: trunkup 2.6s ease-in-out both; }
+@keyframes trunkup { 0% { transform: rotate(0); } 25%, 70% { transform: rotate(-150deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .night-sky, .night-front { display: none; } }
+/* golden dusk at the banyan gate: the sun falling through the forest */
+.sky { background: radial-gradient(110% 75% at 74% 30%, #f3b765 0%, #d9824a 16%, #7a5a3a 34%, #23331f 58%, #08130c 100%); }
+body:not([data-scene]) .rays i, body[data-scene="0"] .rays i { background: linear-gradient(180deg, #ffd38aa0, #ffb85c26 60%, transparent); filter: blur(14px); }
+body:not([data-scene]) .rays, body[data-scene="0"] .rays { opacity: .85; }
+body[data-scene="0"] .layer .rim { stroke: #ffd59a; opacity: .5; }
+.tiger.real .rim { stroke: #ffe0a8; stroke-width: 2.4; opacity: .55; fill: none; }
+.tiger.real { filter: drop-shadow(0 0 16px #ffb85c55); }

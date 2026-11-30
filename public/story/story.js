@@ -110,7 +110,7 @@
     card.style.transform = `translate(-50%, ${lerp(30, -50, cp).toFixed(1)}%) scale(${lerp(0.2, 1, cp).toFixed(3)})`;
 
     if (A.heroTiger) {
-      pose(A.heroTiger, lerp(1330, 1060, smooth(0, 0.5, hp)), 975, 2.2, y * 0.02 + 0.6, true, 15);
+      pose(A.heroTiger, lerp(1420, 1180, smooth(0, 0.5, hp)), 985, 1.6, y * 0.02 + 0.6, true, 15);
       A.heroTiger.g.style.opacity = (1 - smooth(0.45, 0.7, hp)).toFixed(2);
     }
     (A.drops || []).forEach((d, i) => {
@@ -195,12 +195,12 @@
     show(A.calf, eP >= 0 ? smooth(0.05, 0.15, eP) * (1 - smooth(0.9, 1, eP)) : 0);
     if (eP >= 0) {
       const ex = lerp(W + 380, 1120, smooth(0, 0.7, eP)), walked = y * 0.018;  // the right half, clear of the text column
-      pose(A.elephant, ex, 990, 1.55, walked, true);
-      pose(A.calf, ex + 300, 992, 1.55, walked * 1.25, true);
+      pose(A.elephant, ex + 120, 995, 1.25, walked, true);
+      pose(A.calf, ex + 380, 997, 1.25, walked * 1.25, true);
     }
     // the tiger prowls through the ferns by the stream, on the right
     show(A.tiger, vp > 0 && vp < 1 ? smooth(0.03, 0.12, vp) * (1 - smooth(0.9, 1, vp)) : 0);
-    if (vp > 0 && vp < 1) pose(A.tiger, lerp(W + 420, 1060, smooth(0, 0.75, vp)), 992, 2.4, y * 0.02, true, 16);
+    if (vp > 0 && vp < 1) pose(A.tiger, lerp(W + 420, 1300, smooth(0, 0.75, vp)), 995, 1.45, y * 0.02, true, 16);
     // the peacock struts in the arch and fans its tail when they agree
     show(A.peacock, ap > 0 && ap < 1 ? smooth(0.05, 0.15, ap) * (1 - smooth(0.92, 1, ap)) : 0);
     if (A.peacock && ap > 0 && ap < 1) {

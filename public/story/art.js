@@ -258,6 +258,65 @@
     }
     return { g, legs };
   };
+  // a Bengal tiger, drawn with proper anatomy: shoulder hump, deep chest, tucked belly, jointed legs, big paws,
+  // white cheek ruff and muzzle, round ears with white spots, tapered wedge stripes clipped to the body, ringed tail
+  let tigerN = 0;
+  const tigerArt = (parent) => {
+    const id = "tg" + (++tigerN);
+    const svgRoot = parent.ownerSVGElement || parent;
+    let defs = svgRoot.querySelector("defs"); if (!defs) defs = el("defs", {}, svgRoot);
+    const grad = el("linearGradient", { id: id + "c", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el("stop", { offset: 0, "stop-color": "#b8541a" }, grad); el("stop", { offset: 0.45, "stop-color": "#e8862f" }, grad); el("stop", { offset: 0.8, "stop-color": "#f0a654" }, grad);
+    const g = el("g", { class: "animal tiger real" }, parent);
+    const STRIPE = "#1a0f08";
+    const tleg = (x, y, d, back) => {
+      const lg = el("g", { class: "leg", transform: `translate(${x} ${y})`, "data-x": x, "data-y": y }, g);
+      el("path", { d, fill: back ? "#b9601f" : `url(#${id}c)`, class: "tl" }, lg);
+      el("path", { d, class: "rim" }, lg);
+      return lg;
+    };
+    const FRONT = "M-13 0C-15 16-10 30-11 44C-12 52-13 58-12 62C-14 64-16 66-14 68C-8 70 6 70 16 68C20 66 18 63 12 62C11 56 11 50 11 44C13 30 15 14 13 0Z";
+    const HIND = "M-22 0C-28 18-16 30-8 38C-6 46-10 54-11 62C-14 64-16 66-14 68C-8 70 6 70 15 68C19 66 17 63 11 62C10 54 10 46 9 40C17 28 22 12 18 0Z";
+    const legs = [tleg(-80, -58, HIND, true), tleg(76, -60, FRONT, true), tleg(-62, -60, HIND), tleg(90, -60, FRONT)];
+    legs.forEach((lg) => { for (let k = 0; k < 3; k++) el("path", { d: `M${-8 + k * 3} ${14 + k * 12}c6 2 10 2 14 0`, fill: "none", stroke: STRIPE, "stroke-width": 3.2, "stroke-linecap": "round" }, lg); });
+    const tail = idle(g, "tail-swing", -112, -78);
+    const TD = "M-114-78C-150-74-170-56-168-30C-167-18-160-10-152-14";
+    el("path", { d: TD, fill: "none", stroke: "#e07f2c", "stroke-width": 11, "stroke-linecap": "round" }, tail);
+    el("path", { d: TD, fill: "none", stroke: STRIPE, "stroke-width": 11.5, "stroke-dasharray": "5 11", "stroke-dashoffset": 4 }, tail);
+    el("circle", { cx: -152, cy: -14, r: 6.2, fill: STRIPE }, tail);
+    const torso = idle(g, "breathe", 0, -50);
+    const BODY = "M-120-72C-114-98-84-106-44-101C-10-97 26-104 56-113C78-119 98-112 106-98L110-84C112-68 104-52 92-46C72-39 42-37 12-40C-18-42-50-39-82-44C-104-47-120-54-120-72Z";
+    const clip = el("clipPath", { id: id + "k" }, defs); el("path", { d: BODY }, clip);
+    el("path", { d: BODY, fill: `url(#${id}c)` }, torso);
+    const inner = el("g", { "clip-path": `url(#${id}k)` }, torso);
+    el("path", { d: "M-100-46C-60-36 20-34 96-48L96-34L-100-34Z", fill: "#f6e6c8" }, inner);   // cream belly
+    seed = 97;
+    for (let i = 0; i < 15; i++) {  // tapered wedge stripes, some doubled, falling from the spine
+      const x = -112 + i * 14 + R(-3, 3), top = -114, len = R(34, 58), w = R(3.5, 6.5), lean = R(-10, 2);
+      el("path", { d: `M${f1(x - w)} ${top}C${f1(x - w + lean)} ${f1(top + len * 0.5)} ${f1(x + lean * 1.4)} ${f1(top + len * 0.8)} ${f1(x + lean * 1.6)} ${f1(top + len)}C${f1(x + lean + 1)} ${f1(top + len * 0.6)} ${f1(x + w * 0.6 + lean)} ${f1(top + len * 0.35)} ${f1(x + w)} ${top}Z`, fill: STRIPE }, inner);
+      if (i % 3 === 1) el("path", { d: `M${f1(x + 7)} ${f1(top + 6)}c${f1(lean * 0.4)} 10 ${f1(lean * 0.7 + 2)} 18 ${f1(lean)} ${f1(len * 0.55)}`, fill: "none", stroke: STRIPE, "stroke-width": 2.6, "stroke-linecap": "round" }, inner);
+    }
+    for (let i = 0; i < 8; i++) { const x = -96 + i * 22 + R(-4, 4), len = R(10, 18);  // short flank stripes rising from the belly
+      el("path", { d: `M${f1(x - 3)} -38C${f1(x - 4)} ${f1(-38 - len * 0.6)} ${f1(x + 2)} ${f1(-38 - len)} ${f1(x + 3)} ${f1(-40 - len)}C${f1(x + 3)} ${f1(-40 - len * 0.5)} ${f1(x + 4)} -40 ${f1(x + 4)} -36Z`, fill: STRIPE }, inner); }
+    el("path", { d: "M-120-74C-122-62-118-52-108-47", fill: "none", stroke: STRIPE, "stroke-width": 4, "stroke-linecap": "round" }, inner);
+    el("path", { d: BODY, class: "rim" }, torso);
+    const head = idle(g, "head-bob", 104, -96);
+    const HEAD = "M102-110C106-128 128-138 150-131C165-126 174-112 175-99C179-95 181-88 177-83C171-76 160-73 151-75C138-70 120-73 110-83C101-91 98-102 102-110Z";
+    el("circle", { cx: 116, cy: -129, r: 8.5, fill: "#c86a24" }, head); el("circle", { cx: 116, cy: -129, r: 4, fill: "#f8eedc" }, head);   // ears with white spots
+    el("circle", { cx: 134, cy: -135, r: 7.5, fill: "#c86a24" }, head); el("circle", { cx: 134, cy: -135, r: 3.5, fill: "#f8eedc" }, head);
+    el("path", { d: HEAD, fill: `url(#${id}c)` }, head);
+    el("path", { d: "M112-96C118-82 136-76 152-79C142-86 132-92 127-103C122-100 116-99 112-96Z", fill: "#f8eedc" }, head);   // cheek ruff
+    el("path", { d: "M154-95C166-98 176-91 177-84C172-77 160-76 152-80C150-86 151-91 154-95Z", fill: "#f8eedc" }, head);      // muzzle
+    el("path", { d: "M141-114C148-118 156-117 160-112", fill: "none", stroke: "#f8eedc", "stroke-width": 3.4, "stroke-linecap": "round" }, head);  // brow
+    el("path", { d: "M171-92l7 1.5-3.6 4.2Z", fill: "#3b1d14" }, head);  // nose
+    el("ellipse", { cx: 152, cy: -106, rx: 3.6, ry: 2.4, class: "eyelit" }, head);
+    el("circle", { cx: 152.6, cy: -106, r: 1.2, fill: "#1a0f08" }, head);
+    for (const d of ["M122-124c4 6 4 12 1 17", "M130-127c3 7 3 13 0 18", "M138-128c2 6 2 11 0 15", "M114-104c6 2 10 6 12 11", "M118-112c6 1 11 5 13 9", "M160-102c3 3 4 7 3 11"])
+      el("path", { d, fill: "none", stroke: STRIPE, "stroke-width": 3, "stroke-linecap": "round" }, head);
+    el("path", { d: "M164-82c8-2 16-2 24 1M164-80c8 1 15 4 21 8", fill: "none", stroke: "#fffaf0", "stroke-width": 0.9, opacity: 0.8 }, head);  // whiskers
+    el("path", { d: HEAD, class: "rim" }, head);
+    return { g, legs };
+  };
   const elephant = (parent, scale, cls = "") => {
     const g = el("g", { class: "animal elephant " + cls }, parent), inner = el("g", { transform: `scale(${scale})` }, g);
     const legs = [leg(inner, -52, -78, 78, 30), leg(inner, 50, -78, 78, 30), leg(inner, -30, -74, 74, 28, "body dim"), leg(inner, 70, -74, 74, 28, "body dim")];
@@ -314,7 +373,7 @@
   if (fauna) {
     const svg = el("svg", { viewBox: "0 0 1600 1000", preserveAspectRatio: "xMidYMid slice" }, fauna);
     animals.deer = deer(svg); animals.deer.g.classList.add("far-animal");
-    animals.tiger = bigCat(svg, "tiger");
+    animals.tiger = tigerArt(svg);
     animals.elephant = elephant(svg, 1); animals.calf = elephant(svg, 0.55, "calf");
     animals.peacock = peacock(svg);
     animals.leopard = bigCat(svg, "leopard");
@@ -324,7 +383,7 @@
   }
   // the hero gets its own tiger, prowling between the banyan roots on the side away from the text
   const heroF = $("#heroFauna");
-  if (heroF) { animals.heroTiger = bigCat(heroF, "tiger"); animals.heroTiger.g.style.opacity = "1"; }
+  if (heroF) { animals.heroTiger = tigerArt(heroF); animals.heroTiger.g.style.opacity = "1"; }
 
   // ------------------------------------------------------------------ the parrot in the canopy panel, waveforms, stamp, calendar
   const tota = $("#tota");
