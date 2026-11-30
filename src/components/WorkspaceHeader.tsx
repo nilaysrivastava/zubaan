@@ -1,3 +1,5 @@
+import { ui } from "../lib/language";
+import type { Lang } from "../lib/types";
 import {
   AudioLines,
   MessageCircle,
@@ -11,13 +13,16 @@ export default function WorkspaceHeader({
   onRecords,
   onSettings,
   busy = false,
+  lang = "en-IN",
 }: {
   active: "voice" | "records";
   onTalk: () => void;
   onRecords: () => void;
   onSettings: () => void;
   busy?: boolean;
+  lang?: Lang;
 }) {
+  const words = ui[lang];
   return (
     <header className="workspace-header">
       <button
@@ -37,7 +42,7 @@ export default function WorkspaceHeader({
           disabled={busy}
         >
           <MessageCircle size={17} aria-hidden />
-          <span>Talk</span>
+          <span>{words.talk}</span>
         </button>
         <button
           aria-current={active === "records" ? "page" : undefined}
@@ -45,7 +50,7 @@ export default function WorkspaceHeader({
           disabled={busy}
         >
           <Files size={17} aria-hidden />
-          <span>Records</span>
+          <span>{words.recordsTab}</span>
         </button>
       </nav>
       <button

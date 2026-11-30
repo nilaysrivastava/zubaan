@@ -63,7 +63,7 @@ cloud.post(
       .object({
         role: z.enum(["worker", "employer"]),
         name: z.string().min(1).max(100),
-        language: z.enum(["en-IN", "hi-IN", "kn-IN"]),
+        language: z.enum(["en-IN", "hi-IN", "kn-IN", "ta-IN", "te-IN"]),
       })
       .parse(req.body);
     const user: Account = res.locals.user;

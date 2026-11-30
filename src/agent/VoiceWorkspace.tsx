@@ -51,9 +51,17 @@ import {
   type TermKey,
 } from "../lib/types";
 import { extractConservative } from "../lib/extract";
-import { summary, detectLanguage } from "../lib/language";
+import { summary, detectLanguage, ui, t, languages } from "../lib/language";
 import { speak } from "../components/VoiceInput";
 import { deviceVoice, playCloudVoice } from "../lib/voice";
+import { nextPayday } from "../lib/payday";
+import {
+  flushOutbox,
+  isConnectionError,
+  loadOutbox,
+  saveOutbox,
+  type Queued,
+} from "../lib/outbox";
 import { invitationMessage, whatsappShareUrl } from "../lib/share";
 import {
   agentReply,
@@ -143,6 +151,10 @@ export default function VoiceWorkspace({
     handler = useRef<(s: string) => void>(() => {});
   rowsRef.current = rows;
   dialogRef.current = dialog;
+  const [outbox, setOutbox] = useState<Queued[]>(() =>
+    demo ? [] : loadOutbox(user!.id),
+  );
+  const flushing = useRef(false);
   const [aiConfig, setAiConfig] = useState<AiCapabilities | null>(null);
   const [cloudAi, setCloudAi] = useState(false);
   const [voiceChoice, setVoiceChoice] = useState(false);
@@ -224,18 +236,26 @@ export default function VoiceWorkspace({
   const languageRef = useRef(language);
   languageRef.current = language;
   const autoLanguage = useRef(true);
-  const tr = (en: string, hi: string, kn: string) =>
-    languageRef.current === "hi-IN"
-      ? hi
-      : languageRef.current === "kn-IN"
-        ? kn
-        : en;
+  const tr = (en: string, hi: string, kn: string, ta?: string, te?: string) =>
+    t(languageRef.current, en, hi, kn, ta, te);
   const entryName = (type: Entry["type"]) =>
     ({
-      leave: tr("Day off", "छुट्टी", "ರಜೆ"),
-      half_day: tr("Half-day leave", "आधे दिन की छुट्टी", "ಅರ್ಧ ದಿನದ ರಜೆ"),
-      extra_work: tr("Extra work", "अतिरिक्त काम", "ಹೆಚ್ಚುವರಿ ಕೆಲಸ"),
-      advance: tr("Advance", "एडवांस", "ಮುಂಗಡ"),
+      leave: tr("Day off", "छुट्टी", "ರಜೆ", "விடுப்பு", "సెలవు"),
+      half_day: tr(
+        "Half-day leave",
+        "आधे दिन की छुट्टी",
+        "ಅರ್ಧ ದಿನದ ರಜೆ",
+        "அரை நாள் விடுப்பு",
+        "అర్ధ రోజు సెలవు",
+      ),
+      extra_work: tr(
+        "Extra work",
+        "अतिरिक्त काम",
+        "ಹೆಚ್ಚುವರಿ ಕೆಲಸ",
+        "கூடுதல் வேலை",
+        "అదనపు పని",
+      ),
+      advance: tr("Advance", "एडवांस", "ಮುಂಗಡ", "முன்பணம்", "అడ్వాన్స్"),
     })[type];
   const dateIn = (date: string) =>
     new Date(date + "T12:00:00").toLocaleDateString(languageRef.current, {
@@ -267,10 +287,18 @@ export default function VoiceWorkspace({
     nextCard: Card | null = null,
   ) {
     const sequence = ++replySequence.current;
+    // A second AI call only rephrases the canonical answer into the person's
+    // language. Skip it (and its latency) when the answer is already in that
+    // language, e.g. the translated read-backs and pay answers.
+    const alreadyInLanguage =
+      languageRef.current === "en-IN"
+        ? !/[\u0900-\u097F\u0C80-\u0CFF]/.test(message)
+        : detectLanguage(message) === languageRef.current;
     const phrase =
       cloudAi &&
       Boolean(aiConfig?.understanding) &&
       Boolean(message) &&
+      !alreadyInLanguage &&
       ["idle", "date", "amount", "effective"].includes(next.kind);
     setReply({ text: message, turn: sequence, ready: !phrase });
     setDialog(next);
@@ -333,6 +361,43 @@ export default function VoiceWorkspace({
     }, 30000);
     return () => clearInterval(timer);
   }, [refresh]);
+  useEffect(() => {
+    const back = () => void refresh();
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  }, [refresh]);
+  useEffect(() => {
+    if (demo || offline || loading || !outbox.length || flushing.current)
+      return;
+    flushing.current = true;
+    const latest = new Map<string, AgentRow>();
+    void flushOutbox(outbox, async (q) => {
+      const row =
+        latest.get(q.rowId) ?? rowsRef.current.find((r) => r.id === q.rowId);
+      if (!row)
+        throw Object.assign(new Error("That agreement is unavailable."), {
+          status: 404,
+        });
+      latest.set(q.rowId, await send(row, q.command));
+    })
+      .then(({ sent, failed, left }) => {
+        saveOutbox(user!.id, left);
+        setOutbox(left);
+        if (left.length) setOffline(true);
+        const parts = [
+          sent.length
+            ? `Sent what you saved offline: ${sent.map((q) => q.label).join(", ")}.`
+            : "",
+          failed.length
+            ? `Couldn’t send ${failed.map((q) => q.label).join(", ")}; please say it again.`
+            : "",
+        ].filter(Boolean);
+        if (parts.length) setNotice(parts.join(" "));
+      })
+      .finally(() => {
+        flushing.current = false;
+      });
+  }, [offline, loading, outbox.length]);
   useEffect(() => {
     if (!reply.text || reply.ready === false) return;
     if (speech.enabled) speech.respond(reply.text);
@@ -416,7 +481,13 @@ export default function VoiceWorkspace({
       const difference =
         understood !== null && !sameValue(understood, draft.terms[key]);
       say(
-        `${labelFor(row)}. ${labels[key]}: ${displayTerm(key, draft.terms[key])}. ${difference ? `Your earlier words said ${displayTerm(key, understood)}. Please check the difference. ` : ""}${tr("Is this right? Say yes, or say the correct value.", "क्या यह सही है? हाँ कहें या सही जानकारी बताएँ।", "ಇದು ಸರಿಯೇ? ಹೌದು ಹೇಳಿ ಅಥವಾ ಸರಿಯಾದ ಮೌಲ್ಯ ಹೇಳಿ.")}`,
+        `${labelFor(row)}. ${labels[key]}: ${displayTerm(key, draft.terms[key])}. ${difference ? `Your earlier words said ${displayTerm(key, understood)}. Please check the difference. ` : ""}${tr(
+          "Is this right? Say yes, or say the correct value.",
+          "क्या यह सही है? हाँ कहें या सही जानकारी बताएँ।",
+          "ಇದು ಸರಿಯೇ? ಹೌದು ಹೇಳಿ ಅಥವಾ ಸರಿಯಾದ ಮೌಲ್ಯ ಹೇಳಿ.",
+          "இது சரியா? ஆம் என்று சொல்லுங்கள், அல்லது சரியான மதிப்பைச் சொல்லுங்கள்.",
+          "ఇది సరైనదేనా? అవును అనండి, లేదా సరైన విలువ చెప్పండి.",
+        )}`,
         { kind: "review", rowId: row.id, revision: row.revision, key },
         {
           title: labels[key],
@@ -463,6 +534,9 @@ export default function VoiceWorkspace({
           "You have heard and confirmed every populated term. Do you give your final agreement? Say yes to confirm your own side.",
           "आपने हर तय शर्त सुनकर पक्का किया है। क्या आप अंतिम सहमति देते हैं? अपनी ओर से हाँ कहें।",
           "ನೀವು ಪ್ರತಿಯೊಂದು ಷರತ್ತನ್ನು ಕೇಳಿ ಖಚಿತಪಡಿಸಿದ್ದೀರಿ. ನಿಮ್ಮ ಅಂತಿಮ ಒಪ್ಪಿಗೆ ಇದೆಯೇ? ಹೌದು ಹೇಳಿ.",
+
+          "ஒவ்வொரு நிபந்தனையையும் கேட்டு உறுதி செய்துவிட்டீர்கள். உங்கள் இறுதி ஒப்புதலைத் தருகிறீர்களா? உங்கள் பக்கத்தை உறுதிப்படுத்த ஆம் என்று சொல்லுங்கள்.",
+          "మీరు ప్రతి నిబంధనను విని నిర్ధారించారు. మీ తుది అంగీకారం ఇస్తారా? మీ వైపు నిర్ధారించడానికి అవును అనండి.",
         ),
         { kind: "final", rowId: row.id, revision: row.revision },
         {
@@ -490,6 +564,9 @@ export default function VoiceWorkspace({
           "May Zubaan save the words and terms you choose to share for this promise? You can use text as well. Say yes or cancel.",
           "क्या ज़ुबान इस वादे के लिए आपके चुने शब्द और शर्तें सहेज सकता है? हाँ या रद्द कहें।",
           "ಈ ಒಪ್ಪಂದಕ್ಕಾಗಿ ನೀವು ಹಂಚುವ ಮಾತು ಮತ್ತು ಷರತ್ತುಗಳನ್ನು ಉಳಿಸಬಹುದೇ? ಹೌದು ಅಥವಾ ರದ್ದು ಹೇಳಿ.",
+
+          "இந்த ஒப்பந்தத்திற்காக நீங்கள் பகிரும் வார்த்தைகளையும் நிபந்தனைகளையும் Zubaan சேமிக்கலாமா? எழுதியும் சொல்லலாம். ஆம் அல்லது ரத்து என்று சொல்லுங்கள்.",
+          "ఈ ఒప్పందం కోసం మీరు పంచుకునే మాటలు, నిబంధనలను Zubaan సేవ్ చేయవచ్చా? రాసి కూడా చెప్పవచ్చు. అవును లేదా రద్దు అనండి.",
         ),
         {
           kind: "command",
@@ -545,6 +622,9 @@ export default function VoiceWorkspace({
           "Tell me the work, pay and other details you discussed. I will read them back one at a time. If your partner already entered the terms, say “review current terms”.",
           "काम, वेतन और चर्चा की बातें बताएँ। मैं एक-एक शर्त पढ़ूँगा। पहले से दर्ज शर्तों के लिए “review current terms” कहें।",
           "ಕೆಲಸ, ಸಂಬಳ ಮತ್ತು ಚರ್ಚಿಸಿದ ವಿವರಗಳನ್ನು ಹೇಳಿ. ಒಂದೊಂದಾಗಿ ಓದುತ್ತೇನೆ. ಈಗಿರುವ ಷರತ್ತುಗಳಿಗೆ “review current terms” ಹೇಳಿ.",
+
+          "நீங்கள் பேசிய வேலை, சம்பளம் மற்றும் பிற விவரங்களைச் சொல்லுங்கள். ஒவ்வொன்றாகத் திரும்பப் படித்துக் காட்டுவேன். மற்றவர் ஏற்கனவே நிபந்தனைகளைச் சேர்த்திருந்தால், “review current terms” என்று சொல்லுங்கள்.",
+          "మీరు మాట్లాడుకున్న పని, జీతం, ఇతర వివరాలు చెప్పండి. ఒక్కొక్కటిగా మళ్లీ చదివి వినిపిస్తాను. అవతలి వారు ఇప్పటికే నిబంధనలు నమోదు చేసి ఉంటే, “review current terms” అనండి.",
         ),
         { kind: "deal", rowId: row.id },
         {
@@ -612,6 +692,9 @@ export default function VoiceWorkspace({
           "Which household is this for? Say the name or choose below.",
           "किस घर के लिए? नाम कहें या नीचे चुनें।",
           "ಯಾವ ಮನೆಯ ಬಗ್ಗೆ? ಹೆಸರು ಹೇಳಿ ಅಥವಾ ಕೆಳಗೆ ಆಯ್ಕೆಮಾಡಿ.",
+
+          "இது எந்த வீட்டுக்கானது? பெயரைச் சொல்லுங்கள் அல்லது கீழே தேர்ந்தெடுங்கள்.",
+          "ఇది ఏ ఇంటి కోసం? పేరు చెప్పండి లేదా కింద ఎంచుకోండి.",
         ),
         { kind: "choose", intent, words, choices },
         {
@@ -632,7 +715,7 @@ export default function VoiceWorkspace({
         ? `waiting for ${labelFor(row)} to respond`
         : entry.status;
     say(
-      `${entryLabel[entry.type]} on ${readableDate(entry.date)} is ${status}. ${entry.status === "pending" ? `It does not affect pay until ${labelFor(row)} confirms it.` : entry.status === "disputed" ? "It stays excluded from pay." : `The shared record includes ${labelFor(row)}’s answer.`}`,
+      `${entryLabel[entry.type]} on ${readableDate(entry.date)} is ${status}. ${entry.status === "pending" ? `It does not affect pay until ${labelFor(row)} confirms it.` : entry.status === "disputed" ? `It stays excluded from pay.${entry.response && !/ (?:disputed|confirmed) this entry\.$/.test(entry.response) ? ` ${row.payload.record!.people[entry.createdBy === "worker" ? "employer" : "worker"].name}’s side: “${entry.response}”.` : ""}` : `The shared record includes ${labelFor(row)}’s answer.`}`,
       { kind: "idle" },
       {
         title: "Request status",
@@ -729,12 +812,30 @@ export default function VoiceWorkspace({
         );
         return;
       }
+      const w = ui[languageRef.current];
       const lines = [
-        `Monthly pay: ${pay.base === null ? "Not agreed" : currency(pay.base)}`,
-        `Leave deduction: ${currency(pay.deduction)}`,
-        `Confirmed extra work: ${currency(pay.bonus)}`,
-        `Confirmed advances: ${currency(pay.advances)}`,
-        `${pay.excluded.length} pending or disputed ${pay.excluded.length === 1 ? "entry" : "entries"} left out`,
+        `${w.monthlyPay}: ${
+          pay.base === null
+            ? tr(
+                "Not agreed",
+                "तय नहीं",
+                "ಒಪ್ಪಿಲ್ಲ",
+                "ஒப்புக்கொள்ளப்படவில்லை",
+                "అంగీకరించలేదు",
+              )
+            : currency(pay.base)
+        }`,
+        `${w.leaveDeduction}: ${currency(pay.deduction)}`,
+        `${w.extraWork}: ${currency(pay.bonus)}`,
+        `${w.advances}: ${currency(pay.advances)}`,
+        tr(
+          `${pay.excluded.length} pending or disputed ${pay.excluded.length === 1 ? "entry" : "entries"} left out`,
+          `${pay.excluded.length} बाकी या विवादित दिन शामिल नहीं`,
+          `${pay.excluded.length} ಬಾಕಿ ಅಥವಾ ವಿವಾದಿತ ದಿನಗಳು ಸೇರಿಲ್ಲ`,
+
+          `${pay.excluded.length} நிலுவை அல்லது சர்ச்சைக்குரிய நாட்கள் சேர்க்கப்படவில்லை`,
+          `${pay.excluded.length} పెండింగ్ లేదా వివాదంలో ఉన్న రోజులు చేర్చలేదు`,
+        ),
         ...pay.notes,
       ];
       say(
@@ -744,10 +845,13 @@ export default function VoiceWorkspace({
               `For ${readableMonth(workMonth)}, the undisputed amount is ${currency(pay.due)}. ${pay.excluded.length ? "This remains provisional: pending and disputed entries are left out." : "Every change uses the rules you both agreed."}`,
               `${monthIn(workMonth)} के लिए बिना विवाद की रकम ${currency(pay.due)} है। ${pay.excluded.length ? "यह अभी अस्थायी है: बाकी और विवादित दिन इसमें नहीं जोड़े गए।" : "हर बदलाव आप दोनों के तय नियमों से है।"}`,
               `${monthIn(workMonth)} ತಿಂಗಳಿಗೆ ವಿವಾದವಿಲ್ಲದ ಮೊತ್ತ ${currency(pay.due)}. ${pay.excluded.length ? "ಇದು ಇನ್ನೂ ತಾತ್ಕಾಲಿಕ: ಬಾಕಿ ಮತ್ತು ವಿವಾದಿತ ದಿನಗಳನ್ನು ಸೇರಿಸಿಲ್ಲ." : "ಪ್ರತಿ ಬದಲಾವಣೆ ನೀವಿಬ್ಬರೂ ಒಪ್ಪಿದ ನಿಯಮಗಳಂತೆ."}`,
+
+              `${monthIn(workMonth)} மாதத்திற்கு சர்ச்சையில்லாத தொகை ${currency(pay.due)}. ${pay.excluded.length ? "இது இன்னும் தற்காலிகமானது: நிலுவை மற்றும் சர்ச்சைக்குரிய நாட்கள் சேர்க்கப்படவில்லை." : "ஒவ்வொரு மாற்றமும் நீங்கள் இருவரும் ஒப்புக்கொண்ட விதிகளின்படி."}`,
+              `${monthIn(workMonth)} నెలకు వివాదం లేని మొత్తం ${currency(pay.due)}. ${pay.excluded.length ? "ఇది ఇంకా తాత్కాలికం: పెండింగ్, వివాదంలో ఉన్న రోజులు చేర్చలేదు." : "ప్రతి మార్పు మీ ఇద్దరూ అంగీకరించిన నియమాల ప్రకారమే."}`,
             ),
         { kind: "idle" },
         {
-          title: `${readableMonth(workMonth)} · ${labelFor(row)}`,
+          title: `${monthIn(workMonth)} · ${labelFor(row)}`,
           value: pay.due === null ? "Not agreed" : currency(pay.due),
           lines,
           tone: "pay",
@@ -764,6 +868,9 @@ export default function VoiceWorkspace({
             "Which day? Say “today”, “tomorrow”, a weekday, or a date like 2026-12-02. I won’t assume a date.",
             "कौन सा दिन? “आज”, “परसों” या 2026-12-02 जैसी तारीख बोलिए। मैं खुद से तारीख नहीं मानूँगा।",
             "ಯಾವ ದಿನ? “ಇಂದು”, “ನಾಳೆ”, “ನಾಡಿದ್ದು” ಅಥವಾ 2026-12-02 ರಂತಹ ದಿನಾಂಕ ಹೇಳಿ. ನಾನು ದಿನಾಂಕವನ್ನು ಊಹಿಸುವುದಿಲ್ಲ.",
+
+            "எந்த நாள்? “இன்று”, “நாளை”, “நாளை மறுநாள்” அல்லது 2026-12-02 போன்ற தேதியைச் சொல்லுங்கள். நான் தேதியை ஊகிக்க மாட்டேன்.",
+            "ఏ రోజు? “ఈరోజు”, “రేపు”, “ఎల్లుండి” లేదా 2026-12-02 లాంటి తేదీ చెప్పండి. నేను తేదీని ఊహించను.",
           ),
           { kind: "date", rowId: row.id, intent },
         );
@@ -775,6 +882,9 @@ export default function VoiceWorkspace({
             "How much was the advance? Say the amount in rupees.",
             "एडवांस कितना था? रकम रुपयों में बोलिए।",
             "ಮುಂಗಡ ಎಷ್ಟು? ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಯಲ್ಲಿ ಹೇಳಿ.",
+
+            "முன்பணம் எவ்வளவு? தொகையை ரூபாயில் சொல்லுங்கள்.",
+            "అడ్వాన్స్ ఎంత? మొత్తాన్ని రూపాయల్లో చెప్పండి.",
           ),
           {
             kind: "amount",
@@ -789,6 +899,9 @@ export default function VoiceWorkspace({
           `${entryName(intent.type)}, ${dateIn(intent.date)}, with ${labelFor(row)}${intent.type === "advance" ? `, ${currency(intent.amount!)}` : ""}. Save this for your partner to confirm?`,
           `${entryName(intent.type)}, ${dateIn(intent.date)}, ${labelFor(row)} के साथ${intent.type === "advance" ? `, ${currency(intent.amount!)}` : ""}। क्या इसे सहेजूँ ताकि ${labelFor(row)} पक्का कर सकें?`,
           `${entryName(intent.type)}, ${dateIn(intent.date)}, ${labelFor(row)} ಅವರೊಂದಿಗೆ${intent.type === "advance" ? `, ${currency(intent.amount!)}` : ""}. ${labelFor(row)} ಖಚಿತಪಡಿಸಲು ಇದನ್ನು ಉಳಿಸಲೇ?`,
+
+          `${entryName(intent.type)}, ${dateIn(intent.date)}, ${labelFor(row)} உடன்${intent.type === "advance" ? `, ${currency(intent.amount!)}` : ""}. ${labelFor(row)} உறுதிப்படுத்த இதைச் சேமிக்கலாமா?`,
+          `${entryName(intent.type)}, ${dateIn(intent.date)}, ${labelFor(row)} తో${intent.type === "advance" ? `, ${currency(intent.amount!)}` : ""}. ${labelFor(row)} నిర్ధారించడానికి దీన్ని సేవ్ చేయనా?`,
         ),
         {
           kind: "command",
@@ -809,11 +922,17 @@ export default function VoiceWorkspace({
             `With ${labelFor(row)}`,
             `${labelFor(row)} के साथ`,
             `${labelFor(row)} ಅವರೊಂದಿಗೆ`,
+
+            `${labelFor(row)} உடன்`,
+            `${labelFor(row)} తో`,
           ),
           tr(
             `Waiting for ${labelFor(row)} to say yes`,
             `${labelFor(row)} की हाँ का इंतज़ार`,
             `${labelFor(row)} ಅವರ ಒಪ್ಪಿಗೆಗೆ ಕಾಯುತ್ತಿದೆ`,
+
+            `${labelFor(row)} ஆம் சொல்லக் காத்திருக்கிறது`,
+            `${labelFor(row)} అవును అనడానికి వేచి ఉంది`,
           ),
         ],
         intent.type === "advance" ? currency(intent.amount!) : undefined,
@@ -932,22 +1051,91 @@ export default function VoiceWorkspace({
     row: AgentRow,
     entry: Entry,
     status: "confirmed" | "disputed",
+    reason?: string,
   ) {
+    // A disagreement is easier to settle when both sides are on record, so ask
+    // for this person's side first (they can skip).
+    if (status === "disputed" && reason === undefined) {
+      say(
+        tr(
+          `${labelFor(row)} said: “${entry.note}”. What is your side, in one sentence? Say “skip” to leave it out.`,
+          `${labelFor(row)} ने कहा: “${entry.note}”। आपकी बात क्या है, एक वाक्य में? छोड़ना हो तो “skip” कहें।`,
+          `${labelFor(row)} ಹೇಳಿದ್ದು: “${entry.note}”. ನಿಮ್ಮ ಮಾತು ಏನು, ಒಂದು ವಾಕ್ಯದಲ್ಲಿ? ಬಿಡಲು “skip” ಹೇಳಿ.`,
+
+          `${labelFor(row)} சொன்னது: “${entry.note}”. உங்கள் பக்கம் என்ன, ஒரு வாக்கியத்தில்? விட்டுவிட “skip” என்று சொல்லுங்கள்.`,
+          `${labelFor(row)} అన్నారు: “${entry.note}”. మీ మాట ఏమిటి, ఒక్క వాక్యంలో? వదిలేయాలంటే “skip” అనండి.`,
+        ),
+        { kind: "reason", rowId: row.id, entryId: entry.id },
+      );
+      return;
+    }
     confirm(
-      `${status === "confirmed" ? "Confirm" : "Dispute"} ${entryLabel[entry.type].toLowerCase()} on ${readableDate(entry.date)}${entry.amount ? " for " + currency(entry.amount) : ""}? ${labelFor(row)} wrote: ${entry.note}.`,
+      tr(
+        `${status === "confirmed" ? "Confirm" : "Dispute"} ${entryLabel[entry.type].toLowerCase()} on ${readableDate(entry.date)}${entry.amount ? " for " + currency(entry.amount) : ""}? ${labelFor(row)} wrote: ${entry.note}.`,
+        `${dateIn(entry.date)} की ${entryName(entry.type)}${entry.amount ? " (" + currency(entry.amount) + ")" : ""} ${status === "confirmed" ? "पक्की करें" : "पर असहमति दर्ज करें"}? ${labelFor(row)} ने लिखा: ${entry.note}।`,
+        `${dateIn(entry.date)} ರ ${entryName(entry.type)}${entry.amount ? " (" + currency(entry.amount) + ")" : ""} ${status === "confirmed" ? "ಖಚಿತಪಡಿಸಲೇ" : "ಒಪ್ಪಿಗೆ ಇಲ್ಲ ಎಂದು ದಾಖಲಿಸಲೇ"}? ${labelFor(row)} ಬರೆದದ್ದು: ${entry.note}.`,
+
+        `${dateIn(entry.date)} ${entryName(entry.type)}${entry.amount ? " (" + currency(entry.amount) + ")" : ""} — ${status === "confirmed" ? "உறுதிப்படுத்தவா" : "மறுப்பைப் பதிவு செய்யவா"}? ${labelFor(row)} எழுதியது: ${entry.note}.`,
+        `${dateIn(entry.date)} ${entryName(entry.type)}${entry.amount ? " (" + currency(entry.amount) + ")" : ""} — ${status === "confirmed" ? "నిర్ధారించనా" : "అభ్యంతరం నమోదు చేయనా"}? ${labelFor(row)} రాశారు: ${entry.note}.`,
+      ),
       {
         kind: "command",
         rowId: row.id,
         revision: row.revision,
-        command: { kind: "respond", entryId: entry.id, status },
+        command: {
+          kind: "respond",
+          entryId: entry.id,
+          status,
+          ...(reason ? { note: reason.slice(0, 1000) } : {}),
+        },
       },
-      status === "confirmed" ? "Confirm this entry?" : "Flag a disagreement",
+      status === "confirmed"
+        ? tr(
+            "Confirm this entry?",
+            "क्या यह सही है?",
+            "ಇದು ಸರಿಯೇ?",
+            "இது சரியா?",
+            "ఇది సరైనదేనా?",
+          )
+        : tr(
+            "Flag a disagreement",
+            "असहमति दर्ज करें",
+            "ಒಪ್ಪಿಗೆ ಇಲ್ಲ",
+            "மறுப்பைப் பதிவு செய்",
+            "అభ్యంతరం నమోదు",
+          ),
       [
         `${labelFor(row)} · ${readableDate(entry.date)}`,
         entry.note,
+        ...(reason
+          ? [
+              tr(
+                `Your side: “${reason}”`,
+                `आपकी बात: “${reason}”`,
+                `ನಿಮ್ಮ ಮಾತು: “${reason}”`,
+
+                `உங்கள் பக்கம்: “${reason}”`,
+                `మీ మాట: “${reason}”`,
+              ),
+            ]
+          : []),
         status === "disputed"
-          ? "It will stay visible and remain outside pay."
-          : "Only agreed pay rules will be applied.",
+          ? tr(
+              "It will stay visible and remain outside pay.",
+              "यह दिखता रहेगा और तनख्वाह में नहीं जुड़ेगा।",
+              "ಇದು ಕಾಣುತ್ತಿರುತ್ತದೆ ಮತ್ತು ಸಂಬಳಕ್ಕೆ ಸೇರುವುದಿಲ್ಲ.",
+
+              "இது தெரியும்படி இருக்கும், சம்பளத்தில் சேர்க்கப்படாது.",
+              "ఇది కనిపిస్తూనే ఉంటుంది, జీతంలో చేరదు.",
+            )
+          : tr(
+              "Only agreed pay rules will be applied.",
+              "सिर्फ़ तय नियम लागू होंगे।",
+              "ಒಪ್ಪಿದ ನಿಯಮಗಳು ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತವೆ.",
+
+              "ஒப்புக்கொண்ட விதிகள் மட்டுமே பொருந்தும்.",
+              "అంగీకరించిన నియమాలు మాత్రమే వర్తిస్తాయి.",
+            ),
       ],
     );
   }
@@ -1002,7 +1190,42 @@ export default function VoiceWorkspace({
       return;
     }
     if (action.kind === "command") {
-      const updated = await send(row, action.command);
+      let updated: AgentRow;
+      try {
+        updated = await send(row, action.command);
+      } catch (error) {
+        // Offline: keep a day-off/advance/extra-work log on this phone and send
+        // it later. Nothing else is queued, and nothing is shared until sent.
+        if (
+          !demo &&
+          action.command.kind === "entry" &&
+          isConnectionError(error)
+        ) {
+          const queued: Queued = {
+            id: crypto.randomUUID(),
+            rowId: row.id,
+            command: action.command,
+            label: `${entryName(action.command.type)} · ${dateIn(action.command.date)}`,
+            at: new Date().toISOString(),
+          };
+          const next = [...loadOutbox(user!.id), queued];
+          saveOutbox(user!.id, next);
+          setOutbox(next);
+          setOffline(true);
+          say(
+            tr(
+              `No connection right now. I’ve kept this on your phone and will send it to ${labelFor(row)} as soon as you’re back online. It isn’t shared yet.`,
+              `अभी इंटरनेट नहीं है। मैंने इसे आपके फ़ोन पर रख लिया है और ऑनलाइन होते ही ${labelFor(row)} को भेज दूँगा। अभी यह साझा नहीं हुआ है।`,
+              `ಈಗ ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಇದನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಇಟ್ಟಿದ್ದೇನೆ, ಆನ್‌ಲೈನ್ ಆದ ತಕ್ಷಣ ${labelFor(row)} ಅವರಿಗೆ ಕಳುಹಿಸುತ್ತೇನೆ. ಇನ್ನೂ ಹಂಚಿಕೊಂಡಿಲ್ಲ.`,
+
+              `இப்போது இணைய இணைப்பு இல்லை. இதை உங்கள் போனில் வைத்திருக்கிறேன்; இணைப்பு வந்ததும் ${labelFor(row)} க்கு அனுப்புவேன். இன்னும் பகிரப்படவில்லை.`,
+              `ఇప్పుడు ఇంటర్నెట్ లేదు. దీన్ని మీ ఫోన్‌లో ఉంచాను; ఆన్‌లైన్ రాగానే ${labelFor(row)} కి పంపిస్తాను. ఇంకా పంచుకోలేదు.`,
+            ),
+          );
+          return;
+        }
+        throw error;
+      }
       if (action.after === "draft") {
         continueDraft(updated);
         return;
@@ -1029,23 +1252,35 @@ export default function VoiceWorkspace({
               "Your shared promise is saved. Both people independently approved it.",
               "आपका साझा वादा सहेज लिया गया। दोनों ने अलग-अलग मंज़ूरी दी है।",
               "ನಿಮ್ಮ ಹಂಚಿದ ಒಪ್ಪಂದ ಉಳಿಸಲಾಗಿದೆ. ಇಬ್ಬರೂ ಪ್ರತ್ಯೇಕವಾಗಿ ಒಪ್ಪಿದ್ದಾರೆ.",
+
+              "உங்கள் பகிரப்பட்ட ஒப்பந்தம் சேமிக்கப்பட்டது. இருவரும் தனித்தனியாக ஒப்புக்கொண்டனர்.",
+              "మీ ఉమ్మడి ఒప్పందం సేవ్ అయింది. ఇద్దరూ విడివిడిగా అంగీకరించారు.",
             )
           : action.command.kind === "entry"
             ? tr(
                 `Saved. Waiting for ${labelFor(updated)} to say yes; it won’t change pay until then.`,
                 `सहेज लिया। ${labelFor(updated)} की हाँ का इंतज़ार है; तब तक तनख्वाह पर असर नहीं।`,
                 `ಉಳಿಸಲಾಗಿದೆ. ${labelFor(updated)} ಅವರ ಒಪ್ಪಿಗೆಗೆ ಕಾಯುತ್ತಿದೆ; ಅಲ್ಲಿಯವರೆಗೆ ಸಂಬಳ ಬದಲಾಗುವುದಿಲ್ಲ.`,
+
+                `சேமிக்கப்பட்டது. ${labelFor(updated)} ஆம் சொல்லக் காத்திருக்கிறது; அதுவரை சம்பளம் மாறாது.`,
+                `సేవ్ అయింది. ${labelFor(updated)} అవును అనడానికి వేచి ఉంది; అప్పటివరకు జీతం మారదు.`,
               )
             : action.command.kind === "respond"
               ? tr(
                   "Your answer is saved in the shared record.",
                   "आपका जवाब साझा रिकॉर्ड में सहेज लिया गया।",
                   "ನಿಮ್ಮ ಉತ್ತರ ಹಂಚಿದ ದಾಖಲೆಯಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.",
+
+                  "உங்கள் பதில் பகிரப்பட்ட பதிவில் சேமிக்கப்பட்டது.",
+                  "మీ సమాధానం ఉమ్మడి రికార్డులో సేవ్ అయింది.",
                 )
               : tr(
                   "Your payment report is saved. No money was transferred.",
                   "आपकी भुगतान जानकारी सहेज ली गई। कोई पैसा भेजा नहीं गया।",
                   "ನಿಮ್ಮ ಪಾವತಿ ವರದಿ ಉಳಿಸಲಾಗಿದೆ. ಯಾವುದೇ ಹಣ ವರ್ಗಾಯಿಸಿಲ್ಲ.",
+
+                  "நீங்கள் பெற்ற தொகை பதிவு சேமிக்கப்பட்டது. பணம் எதுவும் அனுப்பப்படவில்லை.",
+                  "మీ చెల్లింపు వివరం సేవ్ అయింది. డబ్బు ఏదీ బదిలీ కాలేదు.",
                 ),
         { kind: "idle" },
         {
@@ -1278,6 +1513,9 @@ export default function VoiceWorkspace({
             "Cancelled. Nothing else was saved. What would you like to do?",
             "रद्द कर दिया। और कुछ नहीं सहेजा गया। अब क्या करना है?",
             "ರದ್ದುಮಾಡಲಾಗಿದೆ. ಬೇರೆ ಏನೂ ಉಳಿಸಿಲ್ಲ. ಮುಂದೆ ಏನು ಮಾಡಬೇಕು?",
+
+            "ரத்து செய்யப்பட்டது. வேறு எதுவும் சேமிக்கப்படவில்லை. அடுத்து என்ன செய்ய வேண்டும்?",
+            "రద్దు చేశాను. ఇంకేమీ సేవ్ చేయలేదు. తర్వాత ఏం చేయాలి?",
           ),
         );
         return;
@@ -1315,9 +1553,14 @@ export default function VoiceWorkspace({
         );
         return;
       }
-      if (offline && !demo) {
+      if (
+        offline &&
+        !demo &&
+        state.kind === "idle" &&
+        intent.kind !== "entry"
+      ) {
         say(
-          "I cannot reach your private records. Say reconnect, or use Explore records to investigate. I will not guess or save changes while disconnected.",
+          "I cannot reach your private records. You can still log a day off, an advance or extra work; I’ll keep it on this phone and send it when you’re back online. Say reconnect to try again.",
         );
         return;
       }
@@ -1574,6 +1817,22 @@ export default function VoiceWorkspace({
         await changeValue(rowById(state.rowId), state.key, words);
         return;
       }
+      if (state.kind === "reason") {
+        const row = rowById(state.rowId),
+          entry = row.payload.record?.entries.find(
+            (e) => e.id === state.entryId,
+          );
+        if (!entry || entry.status !== "pending") {
+          say("That entry was already answered. Nothing was changed.");
+          return;
+        }
+        const skipped =
+          /^(skip|no reason|nothing|kuch nahi|छोड़ो|ಬೇಡ)[.!]*$/i.test(
+            words.trim(),
+          );
+        prepareResponse(row, entry, "disputed", skipped ? "" : words.trim());
+        return;
+      }
       if (state.kind === "review") {
         const row = rowById(state.rowId),
           d = row.payload.draft!,
@@ -1749,6 +2008,9 @@ export default function VoiceWorkspace({
           "I can help with a day off, advances, extra work, pay, and your shared promise. Tell me one thing you want to do, or say “help”.",
           "मैं छुट्टी, अग्रिम, अतिरिक्त काम, वेतन और वादे में मदद कर सकता हूँ। एक काम बताएँ या “मदद” कहें।",
           "ರಜೆ, ಮುಂಗಡ, ಹೆಚ್ಚುವರಿ ಕೆಲಸ, ಸಂಬಳ ಮತ್ತು ಒಪ್ಪಂದದಲ್ಲಿ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ. ಒಂದು ಕೆಲಸ ಹೇಳಿ ಅಥವಾ “ಸಹಾಯ” ಹೇಳಿ.",
+
+          "விடுப்பு, முன்பணம், கூடுதல் வேலை, சம்பளம் மற்றும் உங்கள் ஒப்பந்தம் பற்றி உதவ முடியும். ஒரு விஷயத்தைச் சொல்லுங்கள், அல்லது “help” என்று சொல்லுங்கள்.",
+          "సెలవు, అడ్వాన్స్, అదనపు పని, జీతం, మీ ఒప్పందం గురించి సహాయం చేయగలను. ఒక పని చెప్పండి, లేదా “help” అనండి.",
         ),
       );
     } catch (e) {
@@ -1771,16 +2033,40 @@ export default function VoiceWorkspace({
     ),
   ).length;
   const unfinished = rows.some((r) => r.payload.draft);
+  // A gentle payday prompt within three days of an agreed payday.
+  const today = localDate();
+  const paydaySoon = rows
+    .flatMap((r) => {
+      const record = r.payload.record;
+      const payDate = record
+        ? versionForMonth(record.versions, today.slice(0, 7))?.terms.pay_date
+        : null;
+      if (typeof payDate !== "number") return [];
+      const next = nextPayday(payDate, today);
+      if (next.daysAway > 3) return [];
+      // Pay early in a month is usually for the month before.
+      const d = new Date(next.date + "T12:00:00Z");
+      if (payDate <= 15) d.setUTCMonth(d.getUTCMonth() - 1, 1);
+      const payMonth = d
+        .toLocaleDateString("en-IN", { month: "long", year: "numeric" })
+        .toLowerCase();
+      return [{ name: labelFor(r), payMonth, ...next }];
+    })
+    .sort((a, b) => a.daysAway - b.daysAway)[0];
   const examples =
     language === "hi-IN"
       ? ["कल छुट्टी चाहिए", "वेतन बताओ", "मदद"]
       : language === "kn-IN"
         ? ["ನಾಳೆ ರಜೆ ಬೇಕು", "ಎಷ್ಟು ಸಂಬಳ", "ಸಹಾಯ"]
-        : [
-            demo ? "Explain March pay" : "Explain my pay",
-            "I am not coming tomorrow",
-            unfinished ? "Continue my promise" : "Make a new promise",
-          ];
+        : language === "ta-IN"
+          ? ["நாளை விடுப்பு வேண்டும்", "எவ்வளவு சம்பளம்", "உதவி"]
+          : language === "te-IN"
+            ? ["రేపు సెలవు కావాలి", "జీతం ఎంత", "సహాయం"]
+            : [
+                demo ? "Explain March pay" : "Explain my pay",
+                "I am not coming tomorrow",
+                unfinished ? "Continue my promise" : "Make a new promise",
+              ];
   const confirming = ["confirm", "review", "final"].includes(dialog.kind);
   const choices = dialog.kind === "choose" ? dialog.choices : [];
   const resultRow = card?.outcome
@@ -1889,6 +2175,7 @@ export default function VoiceWorkspace({
       </a>
       <WorkspaceHeader
         active="voice"
+        lang={language}
         onTalk={() => {
           if (!busy) resetConversation();
         }}
@@ -2201,36 +2488,83 @@ export default function VoiceWorkspace({
             </p>
           )}
         </section>
-        {(waiting > 0 || unfinished) && !reply.text && (
+        {(waiting > 0 || unfinished || paydaySoon) && !reply.text && (
           <section className="voice-priorities" aria-label="What matters now">
-            <button
-              onClick={() =>
-                void handleWords(
-                  waiting > 0 ? "what needs my answer" : "continue my promise",
-                )
-              }
-            >
-              <span className="priority-symbol">
-                {waiting > 0 ? (
-                  <MessageCircle size={20} />
-                ) : (
-                  <AudioLines size={20} />
-                )}
-              </span>
-              <span>
-                <strong>
-                  {waiting > 0
-                    ? `${waiting} ${waiting === 1 ? "answer needs" : "answers need"} your voice`
-                    : "Your promise is waiting"}
-                </strong>
-                <small>
-                  {waiting > 0
-                    ? "Hear what your partner has asked you to check."
-                    : "Pick up where you left off, one answer at a time."}
-                </small>
-              </span>
-              <ArrowRight size={19} />
-            </button>
+            {paydaySoon && (
+              <button
+                onClick={() =>
+                  void handleWords(`explain my pay for ${paydaySoon.payMonth}`)
+                }
+              >
+                <span className="priority-symbol">
+                  <CalendarDays size={20} />
+                </span>
+                <span>
+                  <strong>
+                    {paydaySoon.daysAway === 0
+                      ? tr(
+                          "Payday is today",
+                          "आज तनख्वाह का दिन है",
+                          "ಇಂದು ಸಂಬಳದ ದಿನ",
+
+                          "இன்று சம்பள நாள்",
+                          "ఈరోజు జీతం రోజు",
+                        )
+                      : tr(
+                          `Payday in ${paydaySoon.daysAway} ${paydaySoon.daysAway === 1 ? "day" : "days"}`,
+                          `${paydaySoon.daysAway} दिन में तनख्वाह का दिन`,
+                          `${paydaySoon.daysAway} ದಿನದಲ್ಲಿ ಸಂಬಳದ ದಿನ`,
+
+                          `இன்னும் ${paydaySoon.daysAway} நாளில் சம்பள நாள்`,
+                          `ఇంకా ${paydaySoon.daysAway} రోజుల్లో జీతం రోజు`,
+                        )}
+                  </strong>
+                  <small>
+                    {tr(
+                      `Hear the breakdown with ${paydaySoon.name} before money changes hands.`,
+                      `पैसे देने-लेने से पहले ${paydaySoon.name} के साथ हिसाब सुनें।`,
+                      `ಹಣ ಕೊಡುವ ಮೊದಲು ${paydaySoon.name} ಅವರೊಂದಿಗೆ ಲೆಕ್ಕ ಕೇಳಿ.`,
+
+                      `பணம் கொடுப்பதற்கு முன் ${paydaySoon.name} உடன் கணக்கைக் கேளுங்கள்.`,
+                      `డబ్బు ఇచ్చే ముందు ${paydaySoon.name} తో లెక్క వినండి.`,
+                    )}
+                  </small>
+                </span>
+                <ArrowRight size={19} />
+              </button>
+            )}
+            {(waiting > 0 || unfinished) && (
+              <button
+                onClick={() =>
+                  void handleWords(
+                    waiting > 0
+                      ? "what needs my answer"
+                      : "continue my promise",
+                  )
+                }
+              >
+                <span className="priority-symbol">
+                  {waiting > 0 ? (
+                    <MessageCircle size={20} />
+                  ) : (
+                    <AudioLines size={20} />
+                  )}
+                </span>
+                <span>
+                  <strong>
+                    {waiting > 0
+                      ? `${waiting} ${waiting === 1 ? "answer needs" : "answers need"} your voice`
+                      : "Your promise is waiting"}
+                  </strong>
+                  <small>
+                    {waiting > 0
+                      ? "Hear what your partner has asked you to check."
+                      : "Pick up where you left off, one answer at a time."}
+                  </small>
+                </span>
+                <ArrowRight size={19} />
+              </button>
+            )}
           </section>
         )}
         <footer className="conversation-footer">
@@ -2239,12 +2573,15 @@ export default function VoiceWorkspace({
             {cloudAi
               ? "Smarter voice on · audio and requests go to Groq AI"
               : "Microphone off until you start"}{" "}
-            ·{" "}
-            {language === "en-IN"
-              ? "English"
-              : language === "hi-IN"
-                ? "हिन्दी"
-                : "ಕನ್ನಡ"}
+            · {languages.find((l) => l.code === language)?.native}
+            {outbox.length > 0 && (
+              <>
+                {" · "}
+                <strong>
+                  {outbox.length} waiting to send when you’re online
+                </strong>
+              </>
+            )}
             {cloudAi && (
               <>
                 {" · "}
@@ -2355,6 +2692,8 @@ export default function VoiceWorkspace({
                 <option value="en-IN">English</option>
                 <option value="hi-IN">हिन्दी</option>
                 <option value="kn-IN">ಕನ್ನಡ</option>
+                <option value="ta-IN">தமிழ்</option>
+                <option value="te-IN">తెలుగు</option>
               </select>
             </label>
             <div className="preference-option">

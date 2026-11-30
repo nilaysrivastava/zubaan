@@ -61,7 +61,7 @@ app.use(
 );
 await initializeDatabase();
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
-const languages = z.enum(["en-IN", "hi-IN", "kn-IN"]);
+const languages = z.enum(["en-IN", "hi-IN", "kn-IN", "ta-IN", "te-IN"]);
 const value = z.union([
   z.string().max(300),
   z.number().finite().nonnegative(),

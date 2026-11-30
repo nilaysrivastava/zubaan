@@ -1,5 +1,5 @@
 export type Role = "worker" | "employer";
-export type Lang = "en-IN" | "hi-IN" | "kn-IN";
+export type Lang = "en-IN" | "hi-IN" | "kn-IN" | "ta-IN" | "te-IN";
 export const roles: Role[] = ["employer", "worker"];
 export interface Person {
   name: string;
