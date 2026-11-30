@@ -71,11 +71,6 @@
   // place an animal in the 1600x1000 fauna canvas; legs swing with distance walked
   const pose = (an, x, y, s, walked, flip = false, swing = 14) => {
     if (!an) return;
-    if (an.photo) {
-      // photos are sized in canvas units; a walking bob stands in for the drawn legs. tiger faces left, leopard right
-      if (an.key === "tiger") flip = !flip; else if (an.key !== "leopard") flip = false;
-      s = an.size || 1; y -= Math.abs(Math.sin(walked)) * 5;
-    }
     an.g.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${flip ? -s : s} ${s})`);
     (an.legs || []).forEach((lg, i) => {
       const a = Math.sin(walked + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * swing;
@@ -115,8 +110,7 @@
     card.style.transform = `translate(-50%, ${lerp(30, -50, cp).toFixed(1)}%) scale(${lerp(0.2, 1, cp).toFixed(3)})`;
 
     if (A.heroTiger) {
-      if (A.heroTiger.photo) A.heroTiger.size = lerp(0.78, 0.98, smooth(0, 0.55, hp));  // walks out of the roots towards you
-      pose(A.heroTiger, lerp(1330, A.heroTiger.photo ? 1200 : 1060, smooth(0, 0.5, hp)), A.heroTiger.photo ? 1010 : 975, 2.2, y * 0.02 + 0.6, true, 15);
+      pose(A.heroTiger, lerp(1330, 1060, smooth(0, 0.5, hp)), 975, 2.2, y * 0.02 + 0.6, true, 15);
       A.heroTiger.g.style.opacity = (1 - smooth(0.45, 0.7, hp)).toFixed(2);
     }
     (A.drops || []).forEach((d, i) => {
@@ -200,8 +194,8 @@
     show(A.elephant, eP >= 0 ? smooth(0.02, 0.12, eP) * (1 - smooth(0.88, 0.98, eP)) : 0);
     show(A.calf, eP >= 0 ? smooth(0.05, 0.15, eP) * (1 - smooth(0.9, 1, eP)) : 0);
     if (eP >= 0) {
-      const ex = lerp(W + 380, A.elephant?.photo ? 1170 : 1120, smooth(0, 0.7, eP)), walked = y * 0.018;  // the right half, clear of the text column
-      pose(A.elephant, A.elephant?.photo ? ex + 160 : ex, 1005, 1.55, walked * 0.6, true);
+      const ex = lerp(W + 380, 1120, smooth(0, 0.7, eP)), walked = y * 0.018;  // the right half, clear of the text column
+      pose(A.elephant, ex, 990, 1.55, walked, true);
       pose(A.calf, ex + 300, 992, 1.55, walked * 1.25, true);
     }
     // the tiger prowls through the ferns by the stream, on the right
@@ -210,22 +204,12 @@
     // the peacock struts in the arch and fans its tail when they agree
     show(A.peacock, ap > 0 && ap < 1 ? smooth(0.05, 0.15, ap) * (1 - smooth(0.92, 1, ap)) : 0);
     if (A.peacock && ap > 0 && ap < 1) {
-      pose(A.peacock, lerp(W + 260, A.peacock.photo ? 1270 : 1180, smooth(0.05, 0.6, ap)), 1000, 1.25, 0, true);
-      const fan = smooth(0.6, 0.66, ap);  // opens as the vines knot
-      A.peacock.fan.style.transform = A.peacock.photo ? `scale(${lerp(0.62, 1, fan).toFixed(3)})` : `scale(${lerp(0.08, 1, fan).toFixed(3)})`;
-      if (A.peacock.photo) A.peacock.fan.style.filter = `brightness(${lerp(0.95, 1.45, fan).toFixed(2)}) saturate(${lerp(1, 1.25, fan).toFixed(2)})`;
+      pose(A.peacock, lerp(W + 260, 1180, smooth(0.05, 0.6, ap)), 985, 1.25, 0, true);
+      A.peacock.fan.style.transform = `scale(${lerp(0.08, 1, smooth(0.6, 0.66, ap)).toFixed(3)})`;  // opens as the vines knot
     }
     // the leopard pads along the canopy branch
-    // (the photo leopard brings its own branch and pads in from the left, in the open floor below the copy)
-    const lph = A.leopard?.photo;
-    show(A.leopard, pp > 0 && pp < 1 ? smooth(0.05, 0.15, pp) * (1 - (lph ? smooth(0.4, 0.48, pp) : smooth(0.9, 1, pp))) : 0);
-    if (pp > 0 && pp < 1) {
-      if (lph) pose(A.leopard, lerp(-260, 400, smooth(0.02, 0.5, pp)), 1010, 1, y * 0.02, false);
-      else pose(A.leopard, lerp(W + 300, 1120, smooth(0, 0.6, pp)), 172, 1.4, y * 0.02, true, 14);
-    }
-    // a rose-ringed parakeet keeps watch on a bare stick while the receipt is sealed
-    show(A.parakeet, sp > 0 && sp < 1 ? smooth(0.08, 0.2, sp) * (1 - smooth(0.85, 0.97, sp)) : 0);
-    if (sp > 0 && sp < 1) pose(A.parakeet, lerp(1600, 1490, smooth(0, 0.5, sp)), 1030 + 40 * (1 - smooth(0, 0.4, sp)), 1, 0);
+    show(A.leopard, pp > 0 && pp < 1 ? smooth(0.05, 0.15, pp) * (1 - smooth(0.9, 1, pp)) : 0);
+    if (pp > 0 && pp < 1) pose(A.leopard, lerp(W + 300, 1120, smooth(0, 0.6, pp)), 172, 1.4, y * 0.02, true, 14);
     // a deer drifts through the far mist on the forest floor and stump scenes
     const dP = sp > 0 && sp < 1 ? sp : mp > 0 && mp < 1 ? mp : -1;
     show(A.deer, dP >= 0 ? 0.55 * smooth(0.05, 0.15, dP) * (1 - smooth(0.88, 0.98, dP)) : 0);

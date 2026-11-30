@@ -444,16 +444,3 @@ body[data-scene="7"] .layer.l0 .far { fill: #f6d2a6; opacity: .3; }
   background: radial-gradient(closest-side, #0b1d12cc, #0b1d1299 70%, transparent); }
 .final .tilde { color: var(--moss-2); }
 @keyframes sunbreath { 0%, 100% { opacity: .04; } 50% { opacity: .1; } }
-
-/* ---------- real photographs: cut-out animals graded into the mist ---------- */
-.animal.photo { filter: drop-shadow(0 0 18px #0a1a1088) saturate(.95); }
-.animal.photo .ground-shadow { fill: #020604; opacity: .55; filter: blur(10px); }
-.animal.photo .photo-idle { transform-box: fill-box; transform-origin: 50% 100%; animation: photoBreathe 4.6s ease-in-out infinite; }
-.animal.photo image { transform-box: fill-box; transform-origin: 50% 100%; transition: filter .4s ease; }
-.animal.photo.leopard .ground-shadow, .animal.photo.parakeet .ground-shadow { display: none; }
-.animal.photo.parakeet .photo-idle { animation-duration: 3.2s; }
-@keyframes photoBreathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.006, 1.014); } }
-body[data-scene="6"] .animal.photo, body[data-scene="7"] .animal.photo { filter: drop-shadow(0 0 16px #ffe6a033); }
-@media (prefers-reduced-motion: reduce) { .animal.photo .photo-idle { animation: none; } }
-.foot a + a { margin-left: .2em; }
-.animal.photo.heroTiger image { filter: brightness(.82) contrast(1.05); }

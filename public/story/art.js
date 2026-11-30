@@ -310,39 +310,21 @@
     el("path", { d: "M50-108C46-124 40-130 34-134M50-108C52-124 58-132 66-136M44-118L36-122M54-122L62-124", class: "antler" }, head);
     return { g, legs };
   };
-  // a cut-out photograph standing on (0,0): soft ground shadow, then the image breathing gently on an inner group
-  const photo = (parent, key, file, w, h, fallback) => {
-    const g = el("g", { class: `animal photo ${key}` }, parent);
-    el("ellipse", { cx: 0, cy: -6, rx: w * 0.34, ry: Math.max(8, w * 0.04), class: "ground-shadow" }, g);
-    const inner = el("g", { class: "photo-idle" }, g);
-    const img = el("image", { href: `/story/img/${file}.webp`, x: -w / 2, y: -h, width: w, height: h, preserveAspectRatio: "xMidYMax meet" }, inner);
-    const an = { g, fan: img, img, key, photo: true, legs: [] };
-    img.addEventListener("error", () => {
-      const op = g.style.opacity; g.remove();
-      const d = fallback(); if (d) { d.g.style.opacity = op; animals[key] = d; } else delete animals[key];
-    }, { once: true });
-    return an;
-  };
   const fauna = $("#fauna");
   if (fauna) {
     const svg = el("svg", { viewBox: "0 0 1600 1000", preserveAspectRatio: "xMidYMid slice" }, fauna);
     animals.deer = deer(svg); animals.deer.g.classList.add("far-animal");
-    // real photographs (Unsplash licence, see /story/CREDITS.md); a drawn animal takes over if a photo fails to load
-    animals.tiger = photo(svg, "tiger", "tiger-walk", 620, 387, () => bigCat(svg, "tiger"));
-    animals.elephant = photo(svg, "elephant", "elephants", 600, 437, () => { animals.calf = elephant(svg, 0.55, "calf"); return elephant(svg, 1); });
-    animals.peacock = photo(svg, "peacock", "peacock", 640, 580, () => peacock(svg));
-    animals.leopard = photo(svg, "leopard", "leopard", 440, 345, () => bigCat(svg, "leopard"));
-    animals.parakeet = photo(svg, "parakeet", "parakeet", 230, 532, () => null);
+    animals.tiger = bigCat(svg, "tiger");
+    animals.elephant = elephant(svg, 1); animals.calf = elephant(svg, 0.55, "calf");
+    animals.peacock = peacock(svg);
+    animals.leopard = bigCat(svg, "leopard");
     animals.parrot = parrot(svg);
     // dew drops that fall from the canopy as you walk
     animals.drops = Array.from({ length: 6 }, (_, i) => el("ellipse", { rx: 2.2, ry: 3.4, class: "drop", "data-i": i }, svg));
   }
   // the hero gets its own tiger, prowling between the banyan roots on the side away from the text
   const heroF = $("#heroFauna");
-  if (heroF) {
-    animals.heroTiger = photo(heroF, "heroTiger", "tiger-hero", 330, 775, () => bigCat(heroF, "tiger"));
-    animals.heroTiger.g.style.opacity = "1";
-  }
+  if (heroF) { animals.heroTiger = bigCat(heroF, "tiger"); animals.heroTiger.g.style.opacity = "1"; }
 
   // ------------------------------------------------------------------ the parrot in the canopy panel, waveforms, stamp, calendar
   const tota = $("#tota");
