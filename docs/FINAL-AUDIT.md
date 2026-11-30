@@ -16,6 +16,8 @@ The in-app browser's built-in SpeechRecognition service failed to connect in the
 
 Session restoration avoids flashing the sign-in form for a known private session while leaving the keyless demo immediately accessible to first-time visitors. Sign-in/sign-up cannot be switched or replaced by a demo login mid-request. Password length matches the server cap. Private AI limits support conversational turns. Docker Compose forwards the optional Groq variables and Docker build context excludes secret environment files and Vercel metadata.
 
+The test launcher explicitly uses the test environment even when a build host sets NODE_ENV=production; production builds and runtime retain their own environment.
+
 The frontend project is renamed to `zubaan-voice`; its intended public URL is https://zubaan-voice.vercel.app.
 
 ## Verification boundaries
