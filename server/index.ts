@@ -213,6 +213,7 @@ app.get("/api/ai/config", aiIdentity, (_req, res) =>
   res.json({
     understanding: Boolean(aiConfig()),
     speech: Boolean(process.env.GROQ_API_KEY || process.env.SARVAM_API_KEY),
+    voice: Boolean(process.env.SARVAM_API_KEY),
     provider: process.env.GROQ_API_KEY ? "Groq" : "Configured provider",
     model: aiConfig()?.model ?? "",
     speechModel: process.env.GROQ_API_KEY
@@ -290,6 +291,51 @@ app.post("/api/ai/reply", aiIdentity, aiRate, async (req, res) => {
       .json({
         error: "Natural phrasing unavailable; use the original verified reply.",
       });
+  }
+});
+// Natural Hindi/Kannada playback when the device has no matching voice.
+// Same identity, consent and rate limits as the other AI routes; nothing is stored.
+app.post("/api/tts", aiIdentity, aiRate, async (req, res) => {
+  const parsed = z
+    .object({
+      text: z.string().min(1).max(600),
+      language: languages,
+      aiConsent: z.literal(true),
+    })
+    .strict()
+    .safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Provide reply text and enable cloud AI." });
+    return;
+  }
+  if (!process.env.SARVAM_API_KEY) {
+    res.status(503).json({ error: "Cloud voice is not configured." });
+    return;
+  }
+  try {
+    const response = await fetch("https://api.sarvam.ai/text-to-speech", {
+      method: "POST",
+      headers: {
+        "api-subscription-key": process.env.SARVAM_API_KEY,
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        text: parsed.data.text,
+        language_code: parsed.data.language,
+        model: process.env.SARVAM_TTS_MODEL || "bulbul:v3",
+        speaker: process.env.SARVAM_TTS_SPEAKER || "priya",
+        pace: 0.9,
+        output_audio_codec: "mp3",
+      }),
+    });
+    if (!response.ok) throw Error("provider");
+    const body = z
+      .object({ audios: z.array(z.string().min(1)).min(1) })
+      .parse(await response.json());
+    res.json({ audio: body.audios[0], mime: "audio/mpeg" });
+  } catch {
+    res.status(502).json({ error: "Cloud voice is unavailable right now." });
   }
 });
 app.post(

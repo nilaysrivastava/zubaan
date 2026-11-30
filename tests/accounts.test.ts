@@ -50,7 +50,8 @@ beforeAll(async () => {
         ...process.env,
         PORT: String(port),
         DATA_DIR: directory,
-        DATABASE_URL: "",
+        // CI also runs these against PostgreSQL by setting TEST_DATABASE_URL.
+        DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
         SARVAM_API_KEY: "",
         LLM_API_KEY: "",
         GROQ_API_KEY: "",

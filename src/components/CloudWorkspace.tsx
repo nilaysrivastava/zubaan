@@ -1,4 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { invitationMessage, whatsappShareUrl } from "../lib/share";
+import UpiPay from "./UpiPay";
 import {
   AudioLines,
   Plus,
@@ -660,6 +662,16 @@ export default function CloudWorkspace({
                       >
                         Copy invitation
                       </button>
+                      <a
+                        className="btn whatsapp"
+                        href={whatsappShareUrl(
+                          invitationMessage(inviteLink, inviteEmail || undefined),
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Share on WhatsApp
+                      </a>
                     </label>
                   )}
                   {active.inviteEmail && (
@@ -926,6 +938,16 @@ export default function CloudWorkspace({
                       />
                     </section>
                     <aside>
+                      {actor === "employer" &&
+                        pay.due !== null &&
+                        pay.due > 0 && (
+                          <UpiPay
+                            amount={pay.due}
+                            payee={p.people.worker.name}
+                            monthLabel={month}
+                            storageKey={active!.id}
+                          />
+                        )}
                       <section className="card">
                         <Wallet />
                         <h3>Did the money arrive?</h3>

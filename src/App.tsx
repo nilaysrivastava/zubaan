@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import UpiPay from "./components/UpiPay";
 import {
   AudioLines,
   ArrowUpRight,
@@ -119,11 +120,19 @@ export default function App({
 }: { initialTarget?: import("./lib/navigation").RecordTarget } = {}) {
   const auth = useAuth();
   const [easy, setEasy] = useState(
-    () => localStorage.getItem("zubaan-easy") === "true",
+    () => {
+      try {
+        return localStorage.getItem("zubaan-easy") !== "false";
+      } catch {
+        return true;
+      }
+    },
   );
   useEffect(() => {
     document.documentElement.classList.toggle("easy-mode", easy);
-    localStorage.setItem("zubaan-easy", String(easy));
+    try {
+      localStorage.setItem("zubaan-easy", String(easy));
+    } catch {}
     return () => document.documentElement.classList.remove("easy-mode");
   }, [easy]);
   const [store, setStore] = useState<Store>(loadStore),
@@ -676,22 +685,6 @@ export default function App({
             </button>
           ))}
         </nav>
-        <div className="sidebar-note">
-          <div className="line-flower" aria-hidden>
-            <Leaf size={30} strokeWidth={1} />
-          </div>
-          <h3>
-            Built on a simple thing.
-            <br />
-            Trust.
-          </h3>
-          <p>
-            Two voices. Two languages.
-            <br />
-            One shared understanding.
-          </p>
-          <span className="mini-rule" />
-        </div>
         <div className="sidebar-bottom">
           <button className="text-button" onClick={() => void auth.signout()}>
             Sign out of demo
@@ -808,10 +801,6 @@ export default function App({
             <>
               <div className="page-intro">
                 <div>
-                  <p className="eyebrow">
-                    <span className="tiny-sun" />
-                    YOUR WORD MATTERS
-                  </p>
                   <h1>{words.hello}</h1>
                   <p>{words.subtitle}</p>
                 </div>
@@ -824,79 +813,18 @@ export default function App({
                   })}
                 </div>
               </div>
-              <div className="tour-invitation">
-                <span>
-                  <AudioLines size={19} />
-                  Two voices. One promise. See the difference in two minutes.
-                </span>
+              <section className="home-actions" aria-label="Start">
+                <button className="btn saffron" onClick={startPromise}>
+                  <Mic size={19} />
+                  {words.newPromise}
+                </button>
                 <button
                   className="btn secondary"
                   onClick={() => setModal("tour")}
                 >
                   <Play size={17} />
-                  Try the guided story
+                  See the two-minute story
                 </button>
-              </div>
-              <section className="hero">
-                <div className="hero-copy">
-                  <span className="hero-tag">
-                    <span /> MADE FOR BOTH OF YOU
-                  </span>
-                  <h2>
-                    A deal you can hear.
-                    <br />A promise you can keep.
-                  </h2>
-                  <p>
-                    Say the work, the pay, the little details.
-                    <br />
-                    We’ll make sure you both mean the same thing.
-                  </p>
-                  <button className="btn saffron" onClick={startPromise}>
-                    <Mic size={19} />
-                    {words.newPromise}
-                    <ArrowUpRight size={18} />
-                  </button>
-                  <span className="hero-footnote">
-                    <ShieldCheck size={14} />
-                    Your language. Your voice. Your say.
-                  </span>
-                </div>
-                <div className="hero-art" aria-hidden>
-                  <div className="orbit orbit-one" />
-                  <div className="orbit orbit-two" />
-                  <div className="art-kannada">ಮಾತು</div>
-                  <div className="art-hindi">वादा</div>
-                  <div className="art-person worker-person">
-                    <span>K</span>
-                    <div>
-                      <strong>Kamla</strong>
-                      <small>ಕನ್ನಡ</small>
-                    </div>
-                    <span className="art-check">
-                      <Check size={14} />
-                    </span>
-                  </div>
-                  <div className="art-bridge">
-                    <Wave />
-                    <span>one shared understanding</span>
-                  </div>
-                  <div className="art-person employer-person">
-                    <span>S</span>
-                    <div>
-                      <strong>Mrs Sharma</strong>
-                      <small>हिन्दी</small>
-                    </div>
-                    <span className="art-check">
-                      <Check size={14} />
-                    </span>
-                  </div>
-                  <div className="promise-seal">
-                    <HeartHandshake size={21} />
-                    <span>
-                      दो आवाज़ें, एक वादा<small>Two voices. One promise.</small>
-                    </span>
-                  </div>
-                </div>
               </section>
               {store.draft && (
                 <div className="draft-banner">
@@ -926,7 +854,7 @@ export default function App({
                       {store.promises.length.toString().padStart(2, "0")}
                     </strong>
                   </div>
-                  <span className="stat-note">Words turned into trust</span>
+                  <span className="stat-note">Agreed by both of you</span>
                 </div>
                 <div className="stat-card">
                   <span className="stat-icon amber">
@@ -942,7 +870,7 @@ export default function App({
                         .padStart(2, "0")}
                     </strong>
                   </div>
-                  <span className="stat-note">A little clarity needed</span>
+                  <span className="stat-note">Days not yet confirmed by the other person</span>
                 </div>
                 <div className="stat-card">
                   <span className="stat-icon sand">
@@ -1091,48 +1019,8 @@ export default function App({
               {filtered.length === 0 && search && (
                 <p className="notice">No promises match “{search}”.</p>
               )}
-              <section className="how-strip">
-                <div>
-                  <span className="eyebrow">SIMPLE BY DESIGN</span>
-                  <h3>
-                    A little less doubt.
-                    <br />A lot more understanding.
-                  </h3>
-                </div>
-                {[
-                  {
-                    n: "01",
-                    title: "Say it your way",
-                    body: "Speak in the language you think in.",
-                    icon: Mic,
-                  },
-                  {
-                    n: "02",
-                    title: "Hear the same promise",
-                    body: "Every term, confirmed by both of you.",
-                    icon: AudioLines,
-                  },
-                  {
-                    n: "03",
-                    title: "Keep your word close",
-                    body: "Replay it. Log work. Understand payday.",
-                    icon: ShieldCheck,
-                  },
-                ].map((x) => (
-                  <div className="how-step" key={x.n}>
-                    <span>{x.n}</span>
-                    <x.icon size={21} />
-                    <h4>{x.title}</h4>
-                    <p>{x.body}</p>
-                  </div>
-                ))}
-              </section>
               <footer className="page-footer">
-                <span>Built for the way India makes a promise.</span>
-                <span>
-                  A shared record, not a legal contract.
-                  <Leaf size={14} />
-                </span>
+                <span>A shared record, not a legal contract.</span>
               </footer>
             </>
           ) : view === "detail" && p && v ? (
@@ -1494,6 +1382,16 @@ export default function App({
                         />
                       </section>
                       <aside>
+                        {role === "employer" &&
+                          pay.due !== null &&
+                          pay.due > 0 && (
+                            <UpiPay
+                              amount={pay.due}
+                              payee={p.people.worker.name}
+                              monthLabel={monthName(month)}
+                              storageKey={p.id}
+                            />
+                          )}
                         <section className="card payment-card">
                           <span className="round-icon">
                             <Wallet />

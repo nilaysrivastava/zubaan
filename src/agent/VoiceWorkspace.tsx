@@ -53,6 +53,8 @@ import {
 import { extractConservative } from "../lib/extract";
 import { summary, detectLanguage } from "../lib/language";
 import { speak } from "../components/VoiceInput";
+import { deviceVoice, playCloudVoice } from "../lib/voice";
+import { invitationMessage, whatsappShareUrl } from "../lib/share";
 import {
   agentReply,
   matchChoice,
@@ -79,145 +81,19 @@ import type { RecordTarget } from "../lib/navigation";
 import type { AiCapabilities, AiUnderstanding } from "./ai-types";
 import { aiMayInterpret, proposalIntent } from "./ai-intent";
 
-type Choice = { id: string; label: string };
-type Action =
-  | {
-      kind: "command";
-      rowId: string;
-      revision: number;
-      command: any;
-      after?: "draft" | "review";
-    }
-  | { kind: "create" }
-  | { kind: "invite"; rowId: string; username: string; revision: number }
-  | { kind: "export" | "share"; rowId: string };
-type Dialog =
-  | { kind: "idle" }
-  | {
-      kind: "choose";
-      choices: Choice[];
-      intent: Intent;
-      words: string;
-      entryRow?: string;
-    }
-  | { kind: "confirm"; action: Action }
-  | { kind: "date"; rowId: string; intent: Extract<Intent, { kind: "entry" }> }
-  | {
-      kind: "amount";
-      rowId: string;
-      month?: string;
-      intent: Extract<Intent, { kind: "entry" | "payment" }>;
-    }
-  | { kind: "invite" | "deal" | "effective"; rowId: string }
-  | { kind: "review"; rowId: string; revision: number; key: TermKey }
-  | { kind: "final"; rowId: string; revision: number }
-  | { kind: "change"; rowId: string; key: TermKey };
-type Card = {
-  title: string;
-  value?: string;
-  lines?: string[];
-  tone?: "pay" | "confirm" | "success" | "waiting";
-  link?: string;
-  destination?: RecordTarget;
-  actionLabel?: string;
-  outcome?: {
-    rowId: string;
-    command: { kind: string; entryId?: string; month?: string };
-  };
-};
-const copy = {
-  "en-IN": {
-    welcome: "What would you like to do?",
-    hint: "A day off. A question about pay. A promise to keep.",
-    speak: "Tap to speak",
-    listening: "I’m listening",
-    thinking: "Let me work on that",
-    speaking: "Your assistant is speaking",
-    stop: "Stop voice session",
-    keyboard: "Prefer to type?",
-    placeholder: "Tell Zubaan what you need…",
-    explore: "Explore records",
-    heard: "You said",
-    cancel: "Cancel",
-    yes: "Yes, confirm",
-    reply: "Your assistant",
-    example: "TRY SAYING",
-    privacy: "Your microphone is off until you start. Stop at any time.",
-    next: "What’s next?",
-    details: "Conversation & details",
-  },
-  "hi-IN": {
-    welcome: "आज क्या करना है?",
-    hint: "छुट्टी, वेतन का सवाल या काम का वादा।",
-    speak: "बोलने के लिए दबाएँ",
-    listening: "मैं सुन रही हूँ",
-    thinking: "एक पल, समझ रही हूँ",
-    speaking: "आपकी सहायक बोल रही है",
-    stop: "बातचीत रोकें",
-    keyboard: "लिखना चाहेंगे?",
-    placeholder: "ज़ुबान को बताएँ…",
-    explore: "रिकॉर्ड देखें",
-    heard: "आपने कहा",
-    cancel: "रद्द करें",
-    yes: "हाँ, पक्का करें",
-    reply: "आपकी सहायक",
-    example: "ऐसे कहें",
-    privacy: "शुरू करने तक माइक बंद है। कभी भी रोक सकते हैं।",
-    next: "अगला कदम?",
-    details: "बातचीत और जानकारी",
-  },
-  "kn-IN": {
-    welcome: "ಇಂದು ಏನು ಮಾಡಬೇಕು?",
-    hint: "ರಜೆ, ಸಂಬಳದ ಪ್ರಶ್ನೆ ಅಥವಾ ಕೆಲಸದ ಒಪ್ಪಂದ.",
-    speak: "ಮಾತನಾಡಲು ಒತ್ತಿ",
-    listening: "ನಾನು ಕೇಳುತ್ತಿದ್ದೇನೆ",
-    thinking: "ಒಂದು ಕ್ಷಣ",
-    speaking: "ನಿಮ್ಮ ಸಹಾಯಕ ಮಾತನಾಡುತ್ತಿದೆ",
-    stop: "ಮಾತುಕತೆ ನಿಲ್ಲಿಸಿ",
-    keyboard: "ಬರೆಯಲು ಇಷ್ಟವೇ?",
-    placeholder: "ನಿಮಗೆ ಬೇಕಾದುದನ್ನು ತಿಳಿಸಿ…",
-    explore: "ದಾಖಲೆಗಳನ್ನು ನೋಡಿ",
-    heard: "ನೀವು ಹೇಳಿದ್ದು",
-    cancel: "ರದ್ದುಮಾಡಿ",
-    yes: "ಹೌದು, ಖಚಿತಪಡಿಸಿ",
-    reply: "ನಿಮ್ಮ ಸಹಾಯಕ",
-    example: "ಹೀಗೆ ಹೇಳಿ",
-    privacy: "ನೀವು ಪ್ರಾರಂಭಿಸುವವರೆಗೆ ಮೈಕ್ ಆಫ್ ಆಗಿದೆ. ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಿ.",
-    next: "ಮುಂದೇನು?",
-    details: "ಮಾತುಕತೆ ಮತ್ತು ಮಾಹಿತಿ",
-  },
-};
-const entryLabel: Record<Entry["type"], string> = {
-  leave: "Day off",
-  half_day: "Half-day leave",
-  extra_work: "Extra work",
-  advance: "Advance",
-};
-const readableDate = (date: string) =>
-  new Date(date + "T12:00:00").toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-const readableMonth = (month: string) =>
-  new Date(month + "-02T12:00:00").toLocaleDateString("en-IN", {
-    month: "long",
-    year: "numeric",
-  });
-const demoAiKey = "zubaan.demo-ai-off";
-function demoAiOptedOut() {
-  try {
-    return localStorage.getItem(demoAiKey) === "1";
-  } catch {
-    return false;
-  }
-}
-function rememberDemoAi(on: boolean) {
-  try {
-    if (on) localStorage.removeItem(demoAiKey);
-    else localStorage.setItem(demoAiKey, "1");
-  } catch {}
-}
+import {
+  copy,
+  entryLabel,
+  readableDate,
+  readableMonth,
+  demoAiOptedOut,
+  rememberDemoAi,
+  type Choice,
+  type Action,
+  type Dialog,
+  type Card,
+} from "./workspace-support";
+
 export default function VoiceWorkspace({
   onExplore,
   active = true,
@@ -292,7 +168,34 @@ export default function VoiceWorkspace({
     language,
     (s) => handler.current(s),
     cloudAi && Boolean(aiConfig?.speech),
+    cloudAi && Boolean(aiConfig?.voice),
   );
+  // Read replies aloud even for typed requests. On by default for the worker,
+  // who may prefer listening to reading; anyone can turn it off.
+  const [readAloud, setReadAloud] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("zubaan.read-aloud");
+      if (saved !== null) return saved === "1";
+    } catch {}
+    return (demo ? demoRole : user!.role) === "worker";
+  });
+  function speakOnce(text: string, report = false) {
+    const lang = languageRef.current;
+    if (deviceVoice(lang) || lang === "en-IN") {
+      speak(text, lang, report ? setNotice : undefined);
+      return;
+    }
+    if (cloudAi && aiConfig?.voice) {
+      playCloudVoice(text, lang).catch(() => {
+        if (report) setNotice("Cloud voice is unavailable right now.");
+      });
+      return;
+    }
+    if (report)
+      setNotice(
+        "No voice for this language is installed on this device. The reply is on screen.",
+      );
+  }
   useEffect(() => {
     if (
       speech.notice.startsWith("Browser speech could not connect") &&
@@ -431,7 +334,9 @@ export default function VoiceWorkspace({
     return () => clearInterval(timer);
   }, [refresh]);
   useEffect(() => {
-    if (reply.text && reply.ready !== false) speech.respond(reply.text);
+    if (!reply.text || reply.ready === false) return;
+    if (speech.enabled) speech.respond(reply.text);
+    else if (readAloud) speakOnce(reply.text);
   }, [reply.turn, reply.ready]);
   useEffect(() => {
     if (demo && local.current) {
@@ -539,13 +444,13 @@ export default function VoiceWorkspace({
         );
       else
         say(
-          "Your part is confirmed. Your partner must review and approve from their own account. Say “continue my promise” when they are ready.",
+          `Your part is confirmed. ${labelFor(row)} must review and approve from their own account. Say “continue my promise” when they are ready.`,
           { kind: "idle" },
           {
             title: "Your part is done",
             lines: [
               "Your own approvals are saved.",
-              "Waiting for your partner’s own answers.",
+              `Waiting for ${labelFor(row)}’s own answers.`,
             ],
             tone: "waiting",
             destination: { rowId: row.id, section: "draft" },
@@ -564,7 +469,7 @@ export default function VoiceWorkspace({
           title: "Your final agreement",
           lines: [
             "Only your side will be approved.",
-            "Your partner’s answer stays independent.",
+            `${labelFor(row)}’s answer stays independent.`,
           ],
           tone: "confirm",
         },
@@ -724,10 +629,10 @@ export default function VoiceWorkspace({
     lastEntry.current = { rowId: row.id, entryId };
     const status =
       entry.status === "pending"
-        ? "awaiting your partner’s response"
+        ? `waiting for ${labelFor(row)} to respond`
         : entry.status;
     say(
-      `${entryLabel[entry.type]} on ${readableDate(entry.date)} is ${status}. ${entry.status === "pending" ? "It does not affect pay until your partner confirms it." : entry.status === "disputed" ? "It stays excluded from pay." : "The shared record includes your partner’s answer."}`,
+      `${entryLabel[entry.type]} on ${readableDate(entry.date)} is ${status}. ${entry.status === "pending" ? `It does not affect pay until ${labelFor(row)} confirms it.` : entry.status === "disputed" ? "It stays excluded from pay." : `The shared record includes ${labelFor(row)}’s answer.`}`,
       { kind: "idle" },
       {
         title: "Request status",
@@ -872,10 +777,11 @@ export default function VoiceWorkspace({
             "ಮುಂಗಡ ಎಷ್ಟು? ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಯಲ್ಲಿ ಹೇಳಿ.",
           ),
           {
-          kind: "amount",
-          rowId: row.id,
-          intent,
-        });
+            kind: "amount",
+            rowId: row.id,
+            intent,
+          },
+        );
         return;
       }
       confirm(
@@ -905,9 +811,9 @@ export default function VoiceWorkspace({
             `${labelFor(row)} ಅವರೊಂದಿಗೆ`,
           ),
           tr(
-            "Pending until your partner responds",
-            "दूसरे व्यक्ति के जवाब तक बाकी",
-            "ಇನ್ನೊಬ್ಬರು ಉತ್ತರಿಸುವವರೆಗೆ ಬಾಕಿ",
+            `Waiting for ${labelFor(row)} to say yes`,
+            `${labelFor(row)} की हाँ का इंतज़ार`,
+            `${labelFor(row)} ಅವರ ಒಪ್ಪಿಗೆಗೆ ಕಾಯುತ್ತಿದೆ`,
           ),
         ],
         intent.type === "advance" ? currency(intent.amount!) : undefined,
@@ -1028,7 +934,7 @@ export default function VoiceWorkspace({
     status: "confirmed" | "disputed",
   ) {
     confirm(
-      `${status === "confirmed" ? "Confirm" : "Dispute"} ${entryLabel[entry.type].toLowerCase()} on ${readableDate(entry.date)}${entry.amount ? " for " + currency(entry.amount) : ""}? Your partner wrote: ${entry.note}.`,
+      `${status === "confirmed" ? "Confirm" : "Dispute"} ${entryLabel[entry.type].toLowerCase()} on ${readableDate(entry.date)}${entry.amount ? " for " + currency(entry.amount) : ""}? ${labelFor(row)} wrote: ${entry.note}.`,
       {
         kind: "command",
         rowId: row.id,
@@ -1126,9 +1032,9 @@ export default function VoiceWorkspace({
             )
           : action.command.kind === "entry"
             ? tr(
-                "Saved as pending. Your partner must respond before this changes pay.",
-                "बाकी के रूप में सहेज लिया। दूसरे व्यक्ति के जवाब के बाद ही यह तनख्वाह पर असर डालेगा।",
-                "ಬಾಕಿ ಎಂದು ಉಳಿಸಲಾಗಿದೆ. ಇನ್ನೊಬ್ಬರು ಉತ್ತರಿಸಿದ ನಂತರವೇ ಇದು ಸಂಬಳದ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರುತ್ತದೆ.",
+                `Saved. Waiting for ${labelFor(updated)} to say yes; it won’t change pay until then.`,
+                `सहेज लिया। ${labelFor(updated)} की हाँ का इंतज़ार है; तब तक तनख्वाह पर असर नहीं।`,
+                `ಉಳಿಸಲಾಗಿದೆ. ${labelFor(updated)} ಅವರ ಒಪ್ಪಿಗೆಗೆ ಕಾಯುತ್ತಿದೆ; ಅಲ್ಲಿಯವರೆಗೆ ಸಂಬಳ ಬದಲಾಗುವುದಿಲ್ಲ.`,
               )
             : action.command.kind === "respond"
               ? tr(
@@ -2058,7 +1964,7 @@ export default function VoiceWorkspace({
               <button
                 className="answer-listen"
                 aria-label="Hear this reply"
-                onClick={() => speak(reply.text, language, setNotice)}
+                onClick={() => speakOnce(reply.text, true)}
               >
                 <Volume2 size={18} />
               </button>
@@ -2124,6 +2030,15 @@ export default function VoiceWorkspace({
                       <Copy size={17} />
                       Copy link
                     </button>
+                    <a
+                      className="btn whatsapp"
+                      href={whatsappShareUrl(invitationMessage(card.link))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MessageCircle size={17} />
+                      Share on WhatsApp
+                    </a>
                   </div>
                 )}
                 {card.destination && (
@@ -2442,6 +2357,24 @@ export default function VoiceWorkspace({
                 <option value="kn-IN">ಕನ್ನಡ</option>
               </select>
             </label>
+            <div className="preference-option">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={readAloud}
+                  onChange={(e) => {
+                    setReadAloud(e.target.checked);
+                    try {
+                      localStorage.setItem(
+                        "zubaan.read-aloud",
+                        e.target.checked ? "1" : "0",
+                      );
+                    } catch {}
+                  }}
+                />
+                Read replies aloud, even when I type
+              </label>
+            </div>
             {aiConfig && (aiConfig.understanding || aiConfig.speech) && (
               <div className="preference-option">
                 <label>

@@ -81,13 +81,13 @@ export function spokenDate(text: string, today: string): string | undefined {
     else if (futureTense && !pastTense) offset = 2;
     else return undefined;
   } else if (
-    /कल.*(?:था|थी|लिया|ली|गई|गया|आई|आया)|\bkal\b.*\b(?:tha|thi|liya|li|gayi|gaya|aayi|aaya|aai|nahi aayi|nahi aaya)\b/.test(
+    /कल.*(?:था|थी|लिया|ली|गई|गया|आई|आया)|\bkal\b.*\b(?:tha|thi|the|liya|li|kiya|kiye|gayi|gaya|aayi|aaya|aai|nahi aayi|nahi aaya)\b/.test(
       s,
     )
   )
     offset = -1;
   else if (
-    /tomorrow|naale|ನಾಳೆ|आने वाले कल|कल.*(?:छुट्टी|नहीं आ|नही आ|ऊंगी|ऊँगी|ऊंगा|ऊँगा|ेगी|ेगा)|\bkal\b.*(?:chh?utti|nahi aa|nahin aa|na aa|\w+(?:unga|ungi|oonga|oongi|enge|egi|ega)\b)/.test(
+    /tomorrow|naale|ನಾಳೆ|आने वाले कल|कल.*(?:छुट्टी|नहीं आ|नही आ|ऊंगी|ऊँगी|ऊंगा|ऊँगा|ेगी|ेगा)|\bkal\b.*(?:chh?utti|chahiye|chaiye|nahi aa|nahin aa|na aa|\w+(?:unga|ungi|oonga|oongi|enge|egi|ega)\b)/.test(
       s,
     )
   )
@@ -182,7 +182,7 @@ export function parseIntent(text: string, today: string): Intent {
   if (/^(reconnect|reload|refresh|check again)[.!?]*$/.test(s))
     return { kind: "refresh" };
   if (
-    /(?:status|update|what happened|was .*approved|has .*approved|स्थिति|स्टेटस|मंजूर हुई|ಸ್ಥಿತಿ)/i.test(
+    /(?:status|update|what happened|was .*approved|has .*approved|स्थिति|स्टेटस|मंजूर हुई|\b(?:approve|manzoor|manjoor|pakki) hui\b|ಸ್ಥಿತಿ)/i.test(
       s,
     ) &&
     /(?:leave|day off|request|advance|entry|chh?utti|chhuti|छुट्टी|रजा|रजे|रಜೆ)/i.test(s)
@@ -232,7 +232,7 @@ export function parseIntent(text: string, today: string): Intent {
   if (/\b(income|earned|earnings|kamai|kamaai)\b|कमाई|ಆದಾಯ/.test(s))
     return { kind: "income" };
   if (
-    /\b(received|got paid|haven't been paid|not been paid|didn't get paid|no salary)\b|\b(?:paise|paisa|salary|pagaar|pagar|tankhwah|sambala|sambla)\b.*\b(?:mil(?:a|e|i)?(?:\s+ga(?:ye|yi|ya))?|bantu|bandide|barlilla)\b|पैसे मिले|वेतन मिला|वेतन नहीं मिला|तनख्वाह मिल|ಹಣ ಬಂದಿದೆ/.test(
+    /\b(received|got paid|haven't been paid|not been paid|didn't get paid|no salary)\b|\b(?:paise|paisa|salary|pagaar|pagar|tankhwah|sambala|sambla)\b.*\b(?:mil(?:a|e|i)?(?:\s+ga(?:ye|yi|ya))?|bantu|bandide|barlilla)\b|\b\d+\s*(?:rupaye|rupees|rs)?\s*mil(?:a|e|i)?(?:\s+ga(?:ye|yi|ya))?\b|पैसे मिले|वेतन मिला|वेतन नहीं मिला|तनख्वाह मिल|ಹಣ ಬಂದಿದೆ/.test(
       s,
     )
   ) {

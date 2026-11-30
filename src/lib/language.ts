@@ -116,8 +116,8 @@ export const ui: Record<
     records: "Income records",
     help: "Help & privacy",
     newPromise: "Make a new promise",
-    hello: "Good things begin with a word.",
-    subtitle: "A little clarity today. A lot more trust tomorrow.",
+    hello: "Your agreements",
+    subtitle: "What you both agreed, what’s waiting, and what you’ve been paid.",
     yourPromises: "Your promises",
   },
   "hi-IN": {
@@ -125,8 +125,8 @@ export const ui: Record<
     records: "आय का हिसाब",
     help: "मदद और गोपनीयता",
     newPromise: "नया वादा करें",
-    hello: "अच्छी शुरुआत, एक वादे से।",
-    subtitle: "आज की समझदारी। कल का भरोसा।",
+    hello: "आपके समझौते",
+    subtitle: "आप दोनों ने क्या तय किया, क्या बाकी है, और कितना पैसा मिला।",
     yourPromises: "आपके वादे",
   },
   "kn-IN": {
@@ -134,8 +134,8 @@ export const ui: Record<
     records: "ಆದಾಯದ ದಾಖಲೆ",
     help: "ಸಹಾಯ ಮತ್ತು ಗೌಪ್ಯತೆ",
     newPromise: "ಹೊಸ ಮಾತು ಕೊಡಿ",
-    hello: "ಒಳ್ಳೆಯದು ಒಂದು ಮಾತಿನಿಂದ ಶುರು.",
-    subtitle: "ಇಂದು ಸ್ಪಷ್ಟತೆ. ನಾಳೆ ಹೆಚ್ಚು ನಂಬಿಕೆ.",
+    hello: "ನಿಮ್ಮ ಒಪ್ಪಂದಗಳು",
+    subtitle: "ನೀವಿಬ್ಬರೂ ಒಪ್ಪಿದ್ದು, ಬಾಕಿ ಇರುವುದು ಮತ್ತು ಬಂದ ಹಣ.",
     yourPromises: "ನಿಮ್ಮ ಒಪ್ಪಂದಗಳು",
   },
 };

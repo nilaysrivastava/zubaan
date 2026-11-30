@@ -13,3 +13,32 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+  postgres:
+    # Production runs on PostgreSQL while local tests use SQLite. Run the
+    # API and account tests against a real PostgreSQL too, so the two can't drift.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: zubaan
+          POSTGRES_PASSWORD: zubaan
+          POSTGRES_DB: zubaan_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U zubaan"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://zubaan:zubaan@localhost:5432/zubaan_test
+      DATABASE_SSL: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm test -- tests/api.test.ts tests/accounts.test.ts --fileParallelism=false

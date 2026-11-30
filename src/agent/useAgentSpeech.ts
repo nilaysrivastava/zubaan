@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { playCloudVoice, stopCloudAudio } from "../lib/voice";
 import { type Lang } from "../lib/types";
 import { apiFetch } from "../lib/http";
 export type SpeechPhase =
@@ -22,6 +23,7 @@ export default function useAgentSpeech(
   language: Lang,
   onWords: (words: string) => void,
   cloud = false,
+  cloudVoice = false,
 ) {
   const [phase, setPhase] = useState<SpeechPhase>("idle"),
     [enabled, setEnabled] = useState(false),
@@ -35,8 +37,10 @@ export default function useAgentSpeech(
     callback = useRef(onWords),
     lang = useRef(language),
     cloudRef = useRef(cloud),
+    cloudVoiceRef = useRef(cloudVoice),
     sessionAudio = useRef<AudioContext | null>(null);
   cloudRef.current = cloud;
+  cloudVoiceRef.current = cloudVoice;
   callback.current = onWords;
   lang.current = language;
   const supported =
@@ -58,6 +62,7 @@ export default function useAgentSpeech(
     sessionAudio.current = null;
     if (deadline.current) clearTimeout(deadline.current);
     if ("speechSynthesis" in window) speechSynthesis.cancel();
+    stopCloudAudio();
     if (alive.current) {
       setEnabled(false);
       setPhase("idle");
@@ -345,6 +350,20 @@ export default function useAgentSpeech(
       const voice = speechSynthesis
         .getVoices()
         .find((v) => v.lang.toLowerCase().startsWith(lang.current.slice(0, 2)));
+      if (!voice && lang.current !== "en-IN" && cloudVoiceRef.current) {
+        const turn = generation.current;
+        setPhase("speaking");
+        const next = () => {
+          if (alive.current && engaged.current && turn === generation.current)
+            listen();
+        };
+        playCloudVoice(text, lang.current, next).catch(() => {
+          if (turn !== generation.current) return;
+          setNotice("Cloud voice is unavailable. The full reply is on screen.");
+          next();
+        });
+        return;
+      }
       if (!voice && lang.current !== "en-IN") {
         setNotice(
           "A matching playback voice is not installed. Read the reply on screen; the microphone can still understand your selected language.",

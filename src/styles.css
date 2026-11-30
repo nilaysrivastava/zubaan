@@ -201,7 +201,7 @@ button:hover:not(:disabled) {
   background: #194c3c0a;
 }
 .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   font-family: "DM Sans", sans-serif;
   letter-spacing: 1.8px;
   font-weight: 700;
@@ -274,15 +274,15 @@ button:hover:not(:disabled) {
   text-decoration: none;
 }
 .brand-tagline {
-  font-size: 11px;
+  font-size: 12px;
   margin: 14px 0 49px 2px;
   color: var(--muted);
   letter-spacing: 0.1px;
 }
 .workspace-label {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1.6px;
-  color: #69756a;
+  color: #56664f;
   margin: 0 0 12px 13px;
   font-weight: 600;
 }
@@ -314,7 +314,7 @@ button:hover:not(:disabled) {
   min-width: 22px;
   text-align: center;
   padding: 1px 4px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .sidebar-note {
   margin-top: auto;
@@ -327,7 +327,7 @@ button:hover:not(:disabled) {
   margin: 16px 0 10px;
 }
 .sidebar-note p {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
   color: #657061;
 }
@@ -350,7 +350,7 @@ button:hover:not(:disabled) {
   align-items: center;
   gap: 7px;
   width: 100%;
-  font-size: 11px;
+  font-size: 12px;
   padding: 10px 0;
   margin-bottom: 13px;
   color: var(--muted);
@@ -373,12 +373,12 @@ button:hover:not(:disabled) {
 }
 .profile strong {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .profile small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   margin-top: 3px;
 }
@@ -430,7 +430,7 @@ button:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 13px;
-  font-size: 11px;
+  font-size: 12px;
   color: #687467;
 }
 .breadcrumb strong {
@@ -446,7 +446,7 @@ button:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .status-dot {
@@ -470,7 +470,7 @@ button:hover:not(:disabled) {
   background: transparent;
   width: 70px;
   padding: 4px 0;
-  font-size: 11px;
+  font-size: 12px;
   height: 38px;
   min-height: 38px;
   appearance: none;
@@ -514,7 +514,7 @@ main {
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
   padding-top: 10px;
@@ -537,7 +537,7 @@ main {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1.8px;
   color: #d5e2d1;
   font-weight: 600;
@@ -571,7 +571,7 @@ main {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: 11px;
   color: #c4d8c6;
   margin-top: 14px;
 }
@@ -627,7 +627,7 @@ main {
   color: #fff6df;
 }
 .art-person small {
-  font-size: 11px;
+  font-size: 12px;
   display: block;
   color: #c7d6bf;
 }
@@ -669,7 +669,7 @@ main {
   transform: rotate(16deg);
 }
 .art-bridge > span {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1.1px;
   color: #b6d0bb;
 }
@@ -715,12 +715,12 @@ main {
   color: #e3c98e;
 }
 .promise-seal > span {
-  font-size: 11px;
+  font-size: 12px;
 }
 .promise-seal small {
   display: block;
   color: #bcd0bd;
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.3px;
   margin-top: 2px;
 }
@@ -768,7 +768,7 @@ main {
 }
 .stat-card small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .stat-card strong {
@@ -781,7 +781,7 @@ main {
   position: absolute;
   left: 74px;
   bottom: 12px;
-  font-size: 8px;
+  font-size: 11px;
   color: #697265;
 }
 .section-title {
@@ -798,7 +798,7 @@ main {
   margin-bottom: 0;
 }
 .section-title p {
-  font-size: 11px;
+  font-size: 12px;
   margin-bottom: 0;
 }
 .promises-title {
@@ -811,7 +811,7 @@ main {
 }
 .count-label {
   font-family: "DM Sans";
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0;
   background: #e7eadd;
   border-radius: 7px;
@@ -830,7 +830,7 @@ main {
   margin: 0 !important;
 }
 .search-field input {
-  font-size: 10px !important;
+  font-size: 12px !important;
   border: 0 !important;
   min-height: 38px !important;
   background: transparent !important;
@@ -873,7 +873,7 @@ main {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   border-radius: 6px;
   padding: 5px 8px;
@@ -912,7 +912,7 @@ main {
   font-weight: 400;
 }
 .promise-card p {
-  font-size: 10px;
+  font-size: 12px;
   margin: 7px 0 20px;
 }
 .dot-divider {
@@ -929,7 +929,7 @@ main {
 }
 .promise-card-values small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   margin-bottom: 3px;
 }
@@ -949,7 +949,7 @@ main {
   justify-content: space-between;
   margin-top: 20px;
   padding-top: 14px;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
 }
 .promise-card-bottom > span {
@@ -990,12 +990,12 @@ main {
   font-weight: 400;
 }
 .add-promise p {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
   margin: 8px 0;
 }
 .add-promise .text-button {
-  font-size: 10px;
+  font-size: 12px;
 }
 .add-promise:hover {
   background: #edeee2;
@@ -1010,7 +1010,7 @@ main {
   border-bottom: 1px solid var(--line);
 }
 .how-strip .eyebrow {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1.5px;
   margin-bottom: 10px;
 }
@@ -1028,7 +1028,7 @@ main {
   position: absolute;
   right: 6px;
   top: 0;
-  font-size: 9px;
+  font-size: 11px;
   color: #87907d;
 }
 .how-step > svg {
@@ -1036,12 +1036,12 @@ main {
   margin-bottom: 10px;
 }
 .how-step h4 {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   margin: 0 0 5px;
 }
 .how-step p {
-  font-size: 9px;
+  font-size: 11px;
   max-width: 150px;
   line-height: 1.8;
   margin-bottom: 0;
@@ -1051,7 +1051,7 @@ main {
   justify-content: space-between;
   align-items: center;
   gap: 15px;
-  font-size: 8px;
+  font-size: 11px;
   color: #697461;
   margin-top: 20px;
 }
@@ -1075,7 +1075,7 @@ main {
   background: #eef2e5;
   color: var(--green);
   box-shadow: 0 5px 20px #173b2b13;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .voice-fab:hover {
@@ -1141,7 +1141,7 @@ main {
   margin: 0;
 }
 .saved-dot {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .saved-dot:before {
@@ -1174,10 +1174,10 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  font-size: 12px;
 }
 .stepper small {
-  font-size: 10px;
+  font-size: 12px;
 }
 .stepper .current {
   color: var(--green);
@@ -1239,7 +1239,7 @@ main {
   margin-top: 10px;
 }
 .flow-bottom p {
-  font-size: 11px;
+  font-size: 12px;
   display: flex;
   gap: 6px;
   align-items: center;
@@ -1293,7 +1293,7 @@ select {
 }
 .voice-control small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.6;
   margin-top: 4px;
@@ -1328,11 +1328,11 @@ select {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
 }
 .voice-meta .text-button {
-  font-size: 10px;
+  font-size: 12px;
 }
 .live-wave {
   display: flex;
@@ -1416,7 +1416,7 @@ select {
 }
 .speaker-tabs small {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 12px;
 }
 blockquote {
   font-family: Fraunces, serif;
@@ -1433,7 +1433,7 @@ blockquote {
   align-items: center;
 }
 .inline-actions .btn {
-  font-size: 11px;
+  font-size: 12px;
 }
 .term-preview {
   display: grid;
@@ -1451,7 +1451,7 @@ blockquote {
 }
 .term-preview span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .term-preview strong {
   font-size: 14px;
@@ -1499,7 +1499,7 @@ details > p {
   text-align: left;
   gap: 8px;
   min-height: 45px;
-  font-size: 11px;
+  font-size: 12px;
   border-radius: 9px;
   padding: 8px;
 }
@@ -1511,7 +1511,7 @@ details > p {
   height: 23px;
   border-radius: 50%;
   background: #e8e8dc;
-  font-size: 9px;
+  font-size: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1555,7 +1555,7 @@ details > p {
 }
 .mismatch-values small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--amber);
 }
 .mismatch-values strong {
@@ -1574,7 +1574,7 @@ details > p {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 10px;
+  font-size: 12px;
   background: #f1f1e8;
   padding: 6px 9px;
   border-radius: 25px;
@@ -1583,7 +1583,7 @@ details > p {
   background: #e5eedc;
 }
 .confirmation-pair small {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
 }
 .equal-actions {
@@ -1601,7 +1601,7 @@ details > p {
   gap: 10px;
   border-bottom: 1px solid #e6e8dc;
   padding: 9px 0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   margin: 0;
 }
@@ -1625,7 +1625,7 @@ details > p {
 }
 .back-link {
   margin-left: -12px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .role-bar {
   background: #eceee2;
@@ -1642,7 +1642,7 @@ details > p {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
 }
 .role-bar > div {
   display: flex;
@@ -1653,7 +1653,7 @@ details > p {
 }
 .role-bar button {
   padding: 9px 12px;
-  font-size: 10px;
+  font-size: 12px;
   border-radius: 6px;
 }
 .role-bar button.active {
@@ -1662,7 +1662,7 @@ details > p {
   font-weight: 600;
 }
 .role-bar small {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   margin-left: auto;
 }
@@ -1680,7 +1680,7 @@ details > p {
   gap: 6px;
   white-space: nowrap;
   padding: 0 6px 16px;
-  font-size: 11px;
+  font-size: 12px;
   border-bottom: 2px solid transparent;
   min-height: 48px;
 }
@@ -1748,7 +1748,7 @@ details > p {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .danger-text {
@@ -1779,7 +1779,7 @@ details > p {
   margin: 6px 0;
 }
 .activity-copy small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .activity-copy .dispute-note {
@@ -1796,17 +1796,17 @@ details > p {
 .entry-actions .btn {
   min-height: 45px;
   padding: 10px 12px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .activity-row > span.muted {
-  font-size: 10px;
+  font-size: 12px;
 }
 .payday-title {
   margin: 16px 0 24px;
 }
 .payday-title label {
   margin: 0;
-  font-size: 10px;
+  font-size: 12px;
 }
 .payday-title input {
   font-size: 12px;
@@ -1833,7 +1833,7 @@ details > p {
 .pay-line small,
 .pay-total small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -1875,7 +1875,7 @@ details > p {
   text-transform: capitalize;
 }
 .excluded-item small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   display: block;
   margin-top: 4px;
@@ -1900,7 +1900,7 @@ details > p {
   background: var(--green);
   color: #eaf0df;
   border-radius: 14px 14px 0 0;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1.5px;
 }
 .receipt-ribbon > span:last-child {
@@ -1928,7 +1928,7 @@ details > p {
 }
 .receipt .eyebrow {
   justify-content: center;
-  font-size: 9px;
+  font-size: 11px;
 }
 .receipt h2 {
   text-align: center;
@@ -1959,7 +1959,7 @@ details > p {
   font-weight: 500;
 }
 .receipt-people small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .receipt-people > svg {
@@ -1995,14 +1995,14 @@ details > p {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 10px;
+  font-size: 12px;
 }
 .receipt-confirmations svg {
   color: #5d8159;
 }
 .receipt-confirmations small {
   display: block;
-  font-size: 8px;
+  font-size: 11px;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -2012,7 +2012,7 @@ details > p {
   border-radius: 12px;
 }
 .receipt-listen label {
-  font-size: 10px;
+  font-size: 12px;
   margin: 0 0 10px;
 }
 .receipt-listen select {
@@ -2026,7 +2026,7 @@ details > p {
 }
 .receipt-disclaimer {
   text-align: center;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   line-height: 2;
   margin: 22px 0 0;
@@ -2054,10 +2054,10 @@ details > p {
   margin: 42px 0 16px;
 }
 .receipt-actions .btn {
-  font-size: 11px;
+  font-size: 12px;
 }
 .receipt-actions + p {
-  font-size: 10px;
+  font-size: 12px;
 }
 .version-row {
   display: flex;
@@ -2078,7 +2078,7 @@ details > p {
   flex-shrink: 0;
 }
 .version-row p {
-  font-size: 11px;
+  font-size: 12px;
   margin: 6px 0;
 }
 .version-row strong {
@@ -2088,7 +2088,7 @@ details > p {
   margin-left: auto;
 }
 .version-row .btn {
-  font-size: 11px;
+  font-size: 12px;
 }
 .version-row .text-button {
   margin-left: 12px;
@@ -2116,7 +2116,7 @@ details > p {
   display: block;
 }
 .timeline small {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   display: block;
   margin-top: 5px;
@@ -2141,7 +2141,7 @@ details > p {
   margin-bottom: 8px;
 }
 .income-hero small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .income-hero .round-icon {
@@ -2173,7 +2173,7 @@ details > p {
 .income-row small {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 4px;
 }
 .income-row > div:nth-child(3) {
@@ -2273,7 +2273,7 @@ details > p {
   gap: 12px;
 }
 .modal .notice {
-  font-size: 11px;
+  font-size: 12px;
 }
 .partial-payment {
   border: 1px solid var(--line);
@@ -2439,7 +2439,7 @@ details > p {
     bottom: 23px;
   }
   .hero-footnote {
-    font-size: 8px;
+    font-size: 11px;
   }
   .page-intro h1 {
     font-size: 32px;
@@ -2464,7 +2464,7 @@ details > p {
     font-size: 23px;
   }
   .stat-card small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .how-strip {
     gap: 18px;
@@ -2486,7 +2486,7 @@ details > p {
     gap: 18px;
   }
   .review-nav button {
-    font-size: 10px;
+    font-size: 12px;
   }
   .flow-heading h2 {
     font-size: 36px;
@@ -2510,7 +2510,7 @@ details > p {
     padding: 9px;
   }
   .art-person strong {
-    font-size: 11px;
+    font-size: 12px;
   }
   .art-person > span:first-child {
     width: 32px;
@@ -2528,7 +2528,7 @@ details > p {
   }
   .promise-seal {
     right: 15px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .promise-grid {
     grid-template-columns: 1.7fr 1fr;
@@ -2540,7 +2540,7 @@ details > p {
     font-size: 16px;
   }
   .promise-card-top .badge {
-    font-size: 8px;
+    font-size: 11px;
     padding: 5px;
   }
   .promise-card-values > div + div {
@@ -2604,14 +2604,14 @@ details > p {
     font-size: 12px;
   }
   .voice-control small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .mic-button {
     height: 52px;
     min-width: 52px;
   }
   .stepper small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .stepper > div {
     gap: 5px;
@@ -2681,7 +2681,7 @@ details > p {
     line-height: 1.17;
   }
   .page-intro .eyebrow {
-    font-size: 9px;
+    font-size: 11px;
   }
   .page-intro p:last-child {
     font-size: 12px;
@@ -2700,7 +2700,7 @@ details > p {
     font-size: 31px;
   }
   .hero p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .hero-art .worker-person {
     top: 64px;
@@ -2761,7 +2761,7 @@ details > p {
     font-size: 22px;
   }
   .stat-card small {
-    font-size: 8px;
+    font-size: 11px;
     line-height: 1.5;
   }
   .stat-note {
@@ -2779,7 +2779,7 @@ details > p {
     font-size: 7px;
   }
   .promise-card p {
-    font-size: 9px;
+    font-size: 11px;
   }
   .promise-card-name h3 {
     font-size: 16px;
@@ -2791,14 +2791,14 @@ details > p {
     font-size: 13px;
   }
   .promise-card-bottom {
-    font-size: 8px;
+    font-size: 11px;
     gap: 6px;
   }
   .add-promise strong {
     font-size: 18px;
   }
   .add-promise p {
-    font-size: 10px;
+    font-size: 12px;
   }
   .page-footer {
     font-size: 7px;
@@ -2810,7 +2810,7 @@ details > p {
     min-height: 46px;
   }
   .voice-fab span {
-    font-size: 10px;
+    font-size: 12px;
   }
   .mobile-nav {
     position: fixed;
@@ -2841,20 +2841,20 @@ details > p {
     background: #e5ebdc;
   }
   .mobile-nav span {
-    font-size: 9px;
+    font-size: 11px;
   }
   .toast {
     left: 50%;
     bottom: 155px;
-    font-size: 11px;
+    font-size: 12px;
     width: max-content;
     max-width: 90vw;
   }
   .flow-top .saved-dot {
-    font-size: 8px;
+    font-size: 11px;
   }
   .flow-top .eyebrow {
-    font-size: 9px;
+    font-size: 11px;
   }
   .stepper {
     gap: 5px;
@@ -2882,7 +2882,7 @@ details > p {
     align-items: flex-start;
   }
   .flow-bottom p {
-    font-size: 10px;
+    font-size: 12px;
   }
   .flow-bottom .btn {
     font-size: 12px;
@@ -2901,7 +2901,7 @@ details > p {
     gap: 10px;
   }
   .detail-tabs button {
-    font-size: 10px;
+    font-size: 12px;
   }
   .section-title h2 {
     font-size: 24px;
@@ -2947,7 +2947,7 @@ details > p {
     max-width: 330px;
   }
   .page-intro .btn {
-    font-size: 11px;
+    font-size: 12px;
     padding: 11px 12px;
   }
   .hero {
@@ -2963,14 +2963,14 @@ details > p {
     margin: 19px 0 14px;
   }
   .hero-tag {
-    font-size: 8px;
+    font-size: 11px;
   }
   .hero p {
     font-size: 12px;
     margin-bottom: 20px;
   }
   .hero-footnote {
-    font-size: 9px;
+    font-size: 11px;
   }
   .hero .btn {
     min-height: 53px;
@@ -3050,7 +3050,7 @@ details > p {
     letter-spacing: -1px;
   }
   .stat-card small {
-    font-size: 8px;
+    font-size: 11px;
     min-height: 25px;
     max-width: 90px;
   }
@@ -3072,13 +3072,13 @@ details > p {
     padding: 22px;
   }
   .promise-card .badge {
-    font-size: 9px;
+    font-size: 11px;
   }
   .promise-card h3 {
     font-size: 20px;
   }
   .promise-card p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .promise-card-values strong {
     font-size: 27px;
@@ -3087,10 +3087,10 @@ details > p {
     font-size: 17px;
   }
   .promise-card-values small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .promise-card-bottom {
-    font-size: 10px;
+    font-size: 12px;
   }
   .add-promise {
     min-height: 180px;
@@ -3110,7 +3110,7 @@ details > p {
     grid-column: 2;
   }
   .add-promise p {
-    font-size: 11px;
+    font-size: 12px;
     grid-column: 2;
   }
   .add-promise p br {
@@ -3119,7 +3119,7 @@ details > p {
   .add-promise > .text-button {
     grid-column: 2;
     justify-content: flex-start;
-    font-size: 11px;
+    font-size: 12px;
   }
   .promises-title h2 {
     font-size: 25px;
@@ -3163,10 +3163,10 @@ details > p {
     font-size: 12px;
   }
   .how-step p {
-    font-size: 10px;
+    font-size: 12px;
   }
   .how-step > span {
-    font-size: 10px;
+    font-size: 12px;
   }
   .how-step:last-child {
     grid-column: 1/-1;
@@ -3174,7 +3174,7 @@ details > p {
   }
   .page-footer {
     display: block;
-    font-size: 9px;
+    font-size: 11px;
     line-height: 1.8;
   }
   .page-footer > span {
@@ -3205,7 +3205,7 @@ details > p {
     margin-bottom: 20px;
   }
   .flow-top .eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 1px;
   }
   .flow-top .saved-dot {
@@ -3213,7 +3213,7 @@ details > p {
     line-height: 1.4;
   }
   .flow-top .btn {
-    font-size: 11px;
+    font-size: 12px;
     min-height: 44px;
     padding: 8px;
   }
@@ -3224,7 +3224,7 @@ details > p {
     font-size: 12px;
   }
   .flow-heading .eyebrow {
-    font-size: 9px;
+    font-size: 11px;
   }
   .flow-bottom {
     flex-direction: column;
@@ -3232,7 +3232,7 @@ details > p {
   }
   .flow-bottom p {
     max-width: 100%;
-    font-size: 11px;
+    font-size: 12px;
   }
   .flow-bottom .btn {
     width: 100%;
@@ -3245,7 +3245,7 @@ details > p {
     font-size: 13px;
   }
   .voice-control small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .term-preview {
     grid-template-columns: 1fr;
@@ -3261,7 +3261,7 @@ details > p {
     width: 100%;
   }
   .review-nav button {
-    font-size: 11px;
+    font-size: 12px;
   }
   .term-focus .term-big {
     font-size: 44px;
@@ -3273,14 +3273,14 @@ details > p {
     flex-wrap: wrap;
   }
   .term-focus .section-title > .muted {
-    font-size: 11px;
+    font-size: 12px;
   }
   .equal-actions {
     gap: 8px;
   }
   .equal-actions .btn {
     padding: 12px 10px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .mismatch-values > div {
     padding: 15px 10px;
@@ -3289,7 +3289,7 @@ details > p {
     font-size: 26px;
   }
   .mismatch-values small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .mismatch-values {
     gap: 8px;
@@ -3298,7 +3298,7 @@ details > p {
     gap: 8px;
   }
   .speaker-tabs button {
-    font-size: 11px;
+    font-size: 12px;
     flex-wrap: wrap;
   }
   .speaker-tabs small {
@@ -3326,7 +3326,7 @@ details > p {
   }
   .role-bar > span {
     width: 100%;
-    font-size: 11px;
+    font-size: 12px;
   }
   .role-bar > div {
     width: 100%;
@@ -3334,14 +3334,14 @@ details > p {
   .role-bar button {
     flex: 1;
     min-height: 42px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .detail-tabs {
     margin-bottom: 22px;
     gap: 13px;
   }
   .detail-tabs button {
-    font-size: 11px;
+    font-size: 12px;
     gap: 5px;
     padding-bottom: 13px;
   }
@@ -3356,7 +3356,7 @@ details > p {
     margin-bottom: 20px;
   }
   .terms-list > div {
-    font-size: 11px;
+    font-size: 12px;
     gap: 9px;
   }
   .terms-list > div > span:first-child {
@@ -3373,11 +3373,11 @@ details > p {
     align-items: flex-start;
   }
   .detail-footer > span {
-    font-size: 9px;
+    font-size: 11px;
     max-width: 60%;
   }
   .detail-footer .text-button {
-    font-size: 10px;
+    font-size: 12px;
     white-space: nowrap;
   }
   .activity-copy > strong {
@@ -3397,7 +3397,7 @@ details > p {
     gap: 7px;
   }
   .entry-actions .btn {
-    font-size: 11px;
+    font-size: 12px;
     min-height: 48px;
   }
   .entry-actions .btn.ghost {
@@ -3427,7 +3427,7 @@ details > p {
     font-size: 34px;
   }
   .pay-total small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .pay-line {
     font-size: 12px;
@@ -3436,7 +3436,7 @@ details > p {
     font-size: 16px;
   }
   .pay-working .eyebrow {
-    font-size: 9px;
+    font-size: 11px;
   }
   .pay-working h3 {
     font-size: 27px;
@@ -3445,7 +3445,7 @@ details > p {
     padding: 26px 20px;
   }
   .receipt-ribbon {
-    font-size: 8px;
+    font-size: 11px;
     padding: 13px 18px;
     gap: 8px;
     letter-spacing: 1px;
@@ -3461,7 +3461,7 @@ details > p {
     height: 29px;
   }
   .receipt-brand .badge {
-    font-size: 8px;
+    font-size: 11px;
   }
   .receipt h2 {
     font-size: 39px;
@@ -3476,7 +3476,7 @@ details > p {
     width: 22px;
   }
   .receipt-terms > div {
-    font-size: 11px;
+    font-size: 12px;
     gap: 15px;
   }
   .receipt-terms strong {
@@ -3486,7 +3486,7 @@ details > p {
     gap: 10px;
   }
   .receipt-confirmations > div {
-    font-size: 9px;
+    font-size: 11px;
     gap: 5px;
   }
   .receipt-confirmations svg {
@@ -3526,7 +3526,7 @@ details > p {
     height: 43px;
   }
   .income-hero small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .income-row {
     gap: 11px;
@@ -3540,7 +3540,7 @@ details > p {
     font-size: 12px;
   }
   .income-row small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .income-row .icon-btn {
     width: 35px;
@@ -3579,16 +3579,16 @@ details > p {
     gap: 5px;
   }
   .modal .voice-meta .text-button {
-    font-size: 10px;
+    font-size: 12px;
   }
   .shared-page {
     padding: 28px 14px 60px;
   }
   .toast {
-    font-size: 11px;
+    font-size: 12px;
   }
   .stepper .current small {
-    font-size: 9px;
+    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3685,7 +3685,7 @@ details > p {
   padding: 65px 0;
 }
 .auth-kicker {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 2.4px;
   color: #c4d9bd;
 }
@@ -3732,7 +3732,7 @@ details > p {
 }
 .auth-voice-art small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: #c3d7b7;
   margin-top: 2px;
 }
@@ -3789,7 +3789,7 @@ details > p {
   margin-bottom: 26px;
 }
 .auth-form-wrap .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
 }
 .auth-tabs {
   display: flex;
@@ -3863,7 +3863,7 @@ details > p {
 }
 .demo-login .eyebrow {
   margin: 0;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.2px;
 }
 .demo-login > p {
@@ -3888,20 +3888,20 @@ details > p {
   font-weight: 600;
 }
 .demo-account strong small {
-  font-size: 11px;
+  font-size: 12px;
   color: #6b7862;
   font-weight: 400;
   text-transform: capitalize;
 }
 .demo-account code {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
   line-height: 1.7;
   color: #39523d;
 }
 .demo-account > div > span {
-  font-size: 10px;
+  font-size: 12px;
   display: flex;
   gap: 5px;
   align-items: center;
@@ -3909,7 +3909,7 @@ details > p {
 }
 .demo-account > div > span code {
   display: inline;
-  font-size: 11px;
+  font-size: 12px;
 }
 .demo-account .btn {
   min-height: 44px;
@@ -3941,7 +3941,7 @@ details > p {
   min-height: 36px;
 }
 .auth-main > footer {
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
   color: #68745f;
   padding-bottom: 5px;
@@ -4290,7 +4290,7 @@ details > p {
   color: #59714d;
 }
 .guided-story .story-disclosure {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
   margin: 18px 0 0;
 }
@@ -4369,7 +4369,7 @@ details > p {
   font-size: 12px;
 }
 .badge {
-  font-size: 11px;
+  font-size: 12px;
 }
 .modal label {
   font-size: 14px;
@@ -4388,13 +4388,13 @@ details > p {
   font-size: 12px;
 }
 .promise-card-bottom {
-  font-size: 11px;
+  font-size: 12px;
 }
 .stat-card small {
   font-size: 12px;
 }
 .stat-note {
-  font-size: 10px;
+  font-size: 12px;
 }
 .stat-card {
   padding-bottom: 35px;
@@ -4406,7 +4406,7 @@ details > p {
   font-size: 15px;
 }
 .page-intro .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
 }
 .how-step p {
   font-size: 12px;
@@ -4425,7 +4425,7 @@ details > p {
 }
 .hero-tag,
 .hero-footnote {
-  font-size: 10px;
+  font-size: 12px;
 }
 .hero .btn {
   font-size: 14px;
@@ -4457,7 +4457,7 @@ details > p {
     display: none;
   }
   .auth-voice-art > div > span:nth-child(2) {
-    font-size: 11px;
+    font-size: 12px;
   }
   .voice-thread {
     gap: 2px;
@@ -4505,7 +4505,7 @@ details > p {
     padding: 6px;
   }
   .auth-top-note {
-    font-size: 10px;
+    font-size: 12px;
     margin-top: 15px;
     justify-content: start;
   }
@@ -4516,7 +4516,7 @@ details > p {
     font-size: 36px;
   }
   .auth-main > footer {
-    font-size: 11px;
+    font-size: 12px;
   }
   .auth-form-wrap .two-col {
     grid-template-columns: 1fr 1fr;
@@ -4576,7 +4576,7 @@ details > p {
     font-size: 13px;
   }
   .cloud-footer {
-    font-size: 11px;
+    font-size: 12px;
     align-items: start;
   }
   .cloud-detail-title {
@@ -4617,7 +4617,7 @@ details > p {
     gap: 12px;
   }
   .topbar-actions > .text-button {
-    font-size: 11px;
+    font-size: 12px;
   }
   .language-select select {
     width: 64px;
@@ -4629,7 +4629,7 @@ details > p {
     font-size: 16px;
   }
   .stepper small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .card .terms-list > div,
   .receipt-terms > div {
@@ -4639,11 +4639,11 @@ details > p {
     font-size: 14px;
   }
   .stats-grid .stat-card small {
-    font-size: 10px;
+    font-size: 12px;
     min-height: 30px;
   }
   .stats-grid .stat-note {
-    font-size: 8px;
+    font-size: 11px;
   }
   .stat-card {
     padding-bottom: 35px;
@@ -4680,16 +4680,16 @@ details > p {
     font-size: 12px;
   }
   .promise-card-bottom {
-    font-size: 10px;
+    font-size: 12px;
   }
   .promise-card .badge {
-    font-size: 10px;
+    font-size: 12px;
   }
   .hero-footnote {
-    font-size: 10px;
+    font-size: 12px;
   }
   .mobile-nav span {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (max-width: 390px) {
@@ -4710,16 +4710,16 @@ details > p {
     height: 28px;
   }
   .demo-account code {
-    font-size: 10px;
+    font-size: 12px;
   }
   .demo-account > div > span code {
-    font-size: 10px;
+    font-size: 12px;
   }
   .demo-account .btn {
     padding: 7px 10px;
   }
   .auth-trust {
-    font-size: 11px;
+    font-size: 12px;
   }
   .auth-form-wrap .two-col {
     grid-template-columns: 1fr;
@@ -4728,7 +4728,7 @@ details > p {
     gap: 8px;
   }
   .story-mismatch span {
-    font-size: 11px;
+    font-size: 12px;
   }
   .cloud-main {
     padding: 18px;
@@ -4879,7 +4879,7 @@ details > p {
   min-height: 480px;
 }
 .conversation-intro .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   margin-bottom: 18px;
   color: var(--muted);
@@ -4993,7 +4993,7 @@ details > p {
 }
 .heard-line span {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--muted);
@@ -5163,7 +5163,7 @@ details > p {
   margin: 38px auto 18px;
 }
 .voice-examples > p {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.15em;
   color: var(--muted);
   margin: 0 0 12px;
@@ -5320,7 +5320,7 @@ details > p {
   color: var(--muted);
 }
 .voice-footer > p {
-  font-size: 11px;
+  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5332,7 +5332,7 @@ details > p {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   min-height: 44px;
   list-style: none;
@@ -5429,7 +5429,7 @@ details > p {
     margin-top: 15px;
   }
   .voice-context {
-    font-size: 11px;
+    font-size: 12px;
     margin-bottom: 31px;
     gap: 6px;
   }
@@ -5437,7 +5437,7 @@ details > p {
     min-height: 0;
   }
   .conversation-intro .eyebrow {
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.12em;
   }
   .conversation-intro h1 {
@@ -5545,7 +5545,7 @@ details > p {
     margin-top: 25px;
   }
   .voice-footer > p {
-    font-size: 10px;
+    font-size: 12px;
     align-items: start;
     line-height: 1.6;
   }
@@ -5740,7 +5740,7 @@ label.agent-ai-consent {
   display: flex;
   gap: 7px;
   align-items: center;
-  color: #6b776c;
+  color: #56664f;
 }
 .task-progress li > span {
   display: grid;
@@ -5749,7 +5749,7 @@ label.agent-ai-consent {
   border-radius: 50%;
   width: 20px;
   height: 20px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .task-progress li.done,
 .task-progress li.current {
@@ -5850,7 +5850,7 @@ label.agent-ai-consent {
   padding: 28px 28px 22px;
 }
 .outcome-heading .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.13em;
   margin: 0 0 10px;
   color: var(--muted);
@@ -5883,7 +5883,7 @@ label.agent-ai-consent {
   padding-right: 20px;
 }
 .outcome-fields dt {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-bottom: 7px;
 }
@@ -5993,7 +5993,7 @@ label.agent-ai-consent {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .conversation-tools > span {
@@ -6030,7 +6030,7 @@ label.agent-ai-consent {
   gap: 16px;
   flex-wrap: wrap;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .conversation-footer > span {
   display: flex;
@@ -6075,7 +6075,7 @@ label.agent-ai-consent {
 }
 .workspace-preferences > .eyebrow {
   margin-bottom: -8px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .workspace-preferences label {
@@ -6249,7 +6249,7 @@ label.agent-ai-consent {
   }
   .connected-voice .voice-context {
     margin-bottom: 28px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .connected-voice.at-home .conversation-intro h1 {
     font-size: 39px;
@@ -6386,7 +6386,7 @@ label.agent-ai-consent {
 }
 .demo-first .eyebrow {
   margin: 0 0 10px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.2px;
 }
 .demo-first h2 {
@@ -6478,4 +6478,50 @@ label.agent-ai-consent {
 }
 .auth-signin-title {
   font-size: 22px;
+}
+
+/* Records home: two plain actions instead of a promotional hero. */
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 28px;
+}
+.home-actions .btn {
+  min-height: 56px;
+  font-size: 16px;
+}
+@media (max-width: 560px) {
+  .home-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+.btn.whatsapp {
+  background: #1f7a4d;
+  color: #fff;
+  border-color: #1f7a4d;
+  text-decoration: none;
+}
+.btn.whatsapp:hover {
+  background: #17623d;
+}
+
+.upi-card {
+  margin-bottom: 18px;
+}
+.upi-card label {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 12px;
+  font-size: 14px;
+}
+.upi-card a.btn {
+  text-decoration: none;
+}
+.upi-note {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 12px 0 0;
 }

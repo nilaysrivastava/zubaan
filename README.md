@@ -17,7 +17,8 @@ Paper contracts don't fix this. Many workers can't read them, the two people oft
 1. **Each person speaks the deal in their own language.** Kamla speaks Kannada and Mrs Sharma speaks Hindi. Zubaan pulls out each term: pay, hours, days off, paid leaves, deduction, extra-work rate, payday.
 2. **Each term is read back to each person separately,** and each one approves it on their own. If they disagree (Kamla heard 4 leaves, Mrs Sharma said 2), Zubaan shows the difference so they can settle it, for example on 3. Nobody can approve for the other person; the server rejects forged approvals.
 3. **Daily life is logged by voice.** *“Kal nahi aaungi”*, *“2 hazaar advance chahiye”*, *“extra kaam kiya”*. The other person confirms or disputes each entry.
-4. **Payday is explained, rupee by rupee.** Code, not the AI, calculates pay from the agreed terms. Disputed days are left out and clearly marked, never assumed.
+4. **Payday is explained, rupee by rupee.** Code, not the AI, calculates pay from the agreed terms. Disputed days are left out and clearly marked, never assumed. The employer can open their own UPI app with the amount filled in; Zubaan never touches the money.
+5. **Invitations go out on WhatsApp,** where workers and households already talk.
 
 ### Why it's different
 - **Two voices, equal say.** Each person consents, speaks and approves separately, on their own account.
@@ -45,7 +46,7 @@ flowchart LR
 | App | React 19 + TypeScript PWA (Vite), installable, offline shell |
 | API | Express 5, Zod validation, Helmet, rate limits |
 | Data | PostgreSQL in production (Render), SQLite locally |
-| Speech | Groq Whisper Large V3 (multilingual) or browser speech; device voices read replies aloud |
+| Speech | Groq Whisper Large V3 (multilingual) or browser speech; replies are read aloud by the device, or by Sarvam Bulbul when the device has no Hindi/Kannada voice |
 | Understanding | Groq-hosted LLM with JSON-schema checks, an automatic fallback to a stable model, and a rule parser when no key is set |
 | Security | scrypt passwords, hashed HttpOnly session tokens, CSRF, username-bound single-use invitations |
 
@@ -79,6 +80,8 @@ docker compose up --build
 
 Without keys, everything works except cloud speech and AI understanding: typed or browser-speech requests go through the rule parser. To enable the smarter voice, set `GROQ_API_KEY` (server-only, never `VITE_*`). See [.env.example](.env.example) for all options and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for hosting.
 
+`npm run eval` scores request understanding on [60 sample requests](eval/utterances.json) in Hinglish, Hindi, Kannada and English (the rule parser currently gets all 60; `npm run eval -- --ai` scores the cloud model). The set was written by us, not recorded from real users, so treat it as a regression check rather than a field accuracy figure.
+
 `npm run check` runs the tests (Vitest), the TypeScript check and the production build. The tests cover pay rules, mismatched terms, sealed versions, account and session security, CSRF, data isolation between accounts, forged approvals, AI output validation and Hinglish/Kannada understanding.
 
 ## Wispr Flow
@@ -96,9 +99,8 @@ More detail: [AI integration](docs/AI-INTEGRATION.md) · [Voice experience](docs
 
 ## Roadmap
 
-- WhatsApp voice notes in and out: the place workers already are
-- Phone number + OTP sign-in and invitations shared on WhatsApp
-- Tamil, Telugu, Bengali and Odia, with natural Indian-language voices (e.g. Sarvam Bulbul)
-- Payday reminders, a UPI payment link from the employer, and voice-confirmed receipt
-- One view of income across every household a worker serves
+- WhatsApp voice notes in and out, not just invitations
+- Phone number + OTP sign-in
+- Tamil, Telugu, Bengali and Odia
+- Payday reminders and voice-confirmed receipt
 - A gentle check against the state's minimum wage for domestic work

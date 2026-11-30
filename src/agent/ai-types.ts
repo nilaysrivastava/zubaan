@@ -25,6 +25,7 @@ export type AiUnderstanding = {
 export type AiCapabilities = {
   understanding: boolean;
   speech: boolean;
+  voice?: boolean;
   provider: string;
   model: string;
   speechModel: string;
