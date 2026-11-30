@@ -31,3 +31,5 @@ Automated checks include schema rejection of arbitrary actions/IDs, unknown-slot
 This is a bounded AI-assisted work-record agent. It does not claim unrestricted autonomous action, guaranteed accuracy, offline cloud speech, or universal native-language playback.
 
 Deployed verification passed all 115 automated tests and GitHub CI. The live Vercel → Render → Groq path passed authenticated Hinglish interpretation, unknown-date slot removal, synthetic English Whisper upload and AI term extraction. In the live browser, the Hinglish request produced an explicit 1 December read-back and saved only after a raw confirmation, remaining pending for the partner. The microphone itself was not activated during automated UI testing.
+
+The final audit repaired the user's embedded-browser speech failure by offering Groq explicitly in the public demo as well as private accounts. The user subsequently confirmed the microphone flow works in the in-app browser. This is a functional device check, not a general accuracy benchmark.

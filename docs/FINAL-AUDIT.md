@@ -22,7 +22,7 @@ The frontend project is renamed to `zubaan-voice`; its intended public URL is ht
 
 ## Verification boundaries
 
-The user's real microphone retest of the new flow is still required. Mocked capture lifecycle tests and synthetic provider audio are not device/noisy-room accuracy tests. Native Hindi/Kannada voice availability and translation review remain outstanding. Unsupported device playback has an on-screen fallback.
+After deployment, the user retested the Groq voice flow in the in-app browser and confirmed: “Voice now works.” This verifies the reported embedded-browser failure is resolved on that device; it is not a cross-device accuracy benchmark. Mocked capture lifecycle tests and synthetic provider audio are not device/noisy-room accuracy tests. Native Hindi/Kannada voice availability and translation review remain outstanding. Unsupported device playback has an on-screen fallback.
 
 Docker CLI/engine is unavailable locally; the actual container image build was not executed here. The isolated production file-layout smoke check is narrower evidence.
 
