@@ -388,9 +388,9 @@ export default function useAgentSpeech(
       document.removeEventListener("visibilitychange", visibility);
     };
   }, [stop]);
-  useEffect(() => {
-    stop();
-  }, [language, stop]);
+  // No stop() on language change: each turn builds a new recognizer with the live
+  // language, and an automatic switch must not cut the conversation. Explicit
+  // switches (preferences, "speak Hindi") stop speech themselves.
   return {
     phase,
     enabled,

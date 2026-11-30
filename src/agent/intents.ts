@@ -64,16 +64,36 @@ export function spokenDate(text: string, today: string): string | undefined {
       ? iso
       : undefined;
   let offset: number | undefined;
-  if (/day after tomorrow|परसों|ನಾಡಿದ್ದು/.test(s)) offset = 2;
-  else if (/कल.*(?:था|थी|लिया)|kal.*(?:tha|thi|liya)/.test(s)) offset = -1;
+  // Hindi "parso(n)" means both the day before yesterday and the day after
+  // tomorrow; only the verb's tense decides. Without one, ask instead of guessing.
+  const parso = /परसों|परसो|\bparso(?:n)?\b/.test(s);
+  const pastTense =
+    /(?:था|थी|थे|लिया|ली|गई|गया|आई|आया)|\b(?:tha|thi|the|liya|li|gayi|gaya|aayi|aaya|aai)\b/.test(
+      s,
+    );
+  const futureTense =
+    /(?:चाहिए|ऊंगी|ऊँगी|ऊंगा|ऊँगा|ेगी|ेगा|ेंगे|लेनी है|लेना है)|\b(?:chahiye|chaiye|\w+(?:unga|ungi|oonga|oongi|enge|egi|ega)|lena hai|leni hai|nahi aa\w*)\b/.test(
+      s,
+    );
+  if (/day after tomorrow|ನಾಡಿದ್ದು|\bnaadiddu\b/.test(s)) offset = 2;
+  else if (parso) {
+    if (pastTense && !futureTense) offset = -2;
+    else if (futureTense && !pastTense) offset = 2;
+    else return undefined;
+  } else if (
+    /कल.*(?:था|थी|लिया|ली|गई|गया|आई|आया)|\bkal\b.*\b(?:tha|thi|liya|li|gayi|gaya|aayi|aaya|aai|nahi aayi|nahi aaya)\b/.test(
+      s,
+    )
+  )
+    offset = -1;
   else if (
-    /tomorrow|naale|ನಾಳೆ|आने वाले कल|कल (?:छुट्टी|नहीं आ|नही आ)|kal (?:chhutti|nahi aa)/.test(
+    /tomorrow|naale|ನಾಳೆ|आने वाले कल|कल.*(?:छुट्टी|नहीं आ|नही आ|ऊंगी|ऊँगी|ऊंगा|ऊँगा|ेगी|ेगा)|\bkal\b.*(?:chh?utti|nahi aa|nahin aa|na aa|\w+(?:unga|ungi|oonga|oongi|enge|egi|ega)\b)/.test(
       s,
     )
   )
     offset = 1;
   else if (/yesterday|ninne|ನಿನ್ನೆ|बीते कल/.test(s)) offset = -1;
-  else if (/\btoday\b|aaj|आज|ಇಂದು|ivattu/.test(s)) offset = 0;
+  else if (/\btoday\b|\baaj\b|आज|ಇಂದು|\bivattu\b|\bindu\b/.test(s)) offset = 0;
   else {
     const days = [
       "sunday",
@@ -168,14 +188,14 @@ export function parseIntent(text: string, today: string): Intent {
     /(?:leave|day off|request|advance|entry|chh?utti|chhuti|छुट्टी|रजा|रजे|रಜೆ)/i.test(s)
   )
     return { kind: "status" };
-  if (/\b(help|what can you do)\b|मदद|ಸಹಾಯ/.test(s)) return { kind: "help" };
+  if (/\b(help|what can you do|madad|sahaya)\b|मदद|ಸಹಾಯ/.test(s)) return { kind: "help" };
   if (/\b(sign out|log out)\b|लॉग आउट/.test(s)) return { kind: "signout" };
   if (
     /\b(explore|open records|browse|show (?:my )?records)\b|रिकॉर्ड दिखा/.test(s)
   )
     return { kind: "records" };
   if (
-    /\b(new|make|create|start) (?:a |my |our )?(?:promise|agreement|deal)\b|नया (?:वादा|समझौता)|ಹೊಸ ಒಪ್ಪಂದ/.test(
+    /\b(new|make|create|start) (?:a |my |our )?(?:promise|agreement|deal)\b|\bnaya (?:vaada|vada|wada|samjhauta|agreement)\b|\bhosa oppanda\b|नया (?:वादा|समझौता)|ಹೊಸ ಒಪ್ಪಂದ/.test(
       s,
     )
   )
@@ -195,7 +215,7 @@ export function parseIntent(text: string, today: string): Intent {
   if (/\b(export|download|back up|backup)\b|डाउनलोड/.test(s))
     return { kind: "export" };
   if (/\b(share|receipt link)\b|रसीद साझा/.test(s)) return { kind: "share" };
-  if (/\b(dispute|disagree|reject)\b|सहमत नहीं|ಒಪ್ಪುವುದಿಲ್ಲ/.test(s))
+  if (/\b(dispute|disagree|reject|galat hai|sahi nahi|nahi maan(?:ti|ta))\b|सहमत नहीं|गलत है|ಒಪ್ಪುವುದಿಲ್ಲ/.test(s))
     return { kind: "respond", status: "disputed" };
   if (
     /\b(confirm|approve|accept) (?:the |that |this |a )?(?:day|entry|leave|request|advance|extra work)\b|छुट्टी मंजूर|ರಜೆ ಒಪ್ಪಿಗೆ/.test(
@@ -204,20 +224,20 @@ export function parseIntent(text: string, today: string): Intent {
   )
     return { kind: "respond", status: "confirmed" };
   if (
-    /\b(pending|waiting|needs my|need my|anything to (?:review|confirm))\b|क्या बाकी|मेरा जवाब|ಬಾಕಿ/.test(
+    /\b(pending|waiting|needs my|need my|anything to (?:review|confirm)|kya baaki|kuch baaki|baaki hai|baki hai|enu baaki)\b|क्या बाकी|मेरा जवाब|ಬಾಕಿ/.test(
       s,
     )
   )
     return { kind: "pending" };
-  if (/\b(income|earned|earnings)\b|कमाई|ಆದಾಯ/.test(s))
+  if (/\b(income|earned|earnings|kamai|kamaai)\b|कमाई|ಆದಾಯ/.test(s))
     return { kind: "income" };
   if (
-    /\b(received|got paid|haven't been paid|not been paid|didn't get paid|no salary)\b|पैसे मिले|वेतन मिला|वेतन नहीं मिला|ಹಣ ಬಂದಿದೆ/.test(
+    /\b(received|got paid|haven't been paid|not been paid|didn't get paid|no salary)\b|\b(?:paise|paisa|salary|pagaar|pagar|tankhwah|sambala|sambla)\b.*\b(?:mil(?:a|e|i)?(?:\s+ga(?:ye|yi|ya))?|bantu|bandide|barlilla)\b|पैसे मिले|वेतन मिला|वेतन नहीं मिला|तनख्वाह मिल|ಹಣ ಬಂದಿದೆ/.test(
       s,
     )
   ) {
-    const none = /haven't|not been|didn't|no salary|नहीं/.test(s);
-    const full = /\b(full|all of it|everything)\b|पूरे|पूरा/.test(s);
+    const none = /haven't|not been|didn't|no salary|नहीं|\bnahi\b|\bnahin\b|barlilla/.test(s);
+    const full = /\b(full|all of it|everything|poore|poora|pura|pure|ella)\b|पूरे|पूरा/.test(s);
     const amount = spokenAmount(s);
     return {
       kind: "payment",
@@ -232,18 +252,18 @@ export function parseIntent(text: string, today: string): Intent {
     };
   }
   if (
-    /\b(payday|how much|explain.*pay|salary|pay breakdown|my pay|leaves left)\b|कितना (?:पैसा|वेतन)|वेतन बताओ|ಎಷ್ಟು ಸಂಬಳ/.test(
+    /\b(payday|how much|explain.*pay|salary|pay breakdown|my pay|leaves left|kitna paisa|kitne paise|kitni salary|kitna milega|kitni tankhwah|meri salary|mera paisa|pagaar|tankhwah|eshtu sambala|sambala eshtu)\b|कितना (?:पैसा|वेतन)|कितनी तनख्वाह|तनख्वाह|तनख़्वाह|वेतन बताओ|ಎಷ್ಟು ಸಂಬಳ/.test(
       s,
     )
   )
     return { kind: "pay" };
-  const advance = /\badvance\b|अग्रिम|ಮುಂಗಡ/.test(s),
+  const advance = /\b(advance|udhaar|udhar|pehle paise|mungada)\b|अग्रिम|एडवांस|उधार|ಮುಂಗಡ/.test(s),
     extra =
-      /\b(extra work|worked extra|extra cooking|worked for guests)\b|अतिरिक्त काम|ಹೆಚ್ಚು ಕೆಲಸ/.test(
+      /\b(extra work|worked extra|extra cooking|worked for guests|extra kaam|zyada kaam|jyada kaam|extra kelasa|hechchu kelasa)\b|अतिरिक्त काम|ज़्यादा काम|ज्यादा काम|ಹೆಚ್ಚು ಕೆಲಸ/.test(
         s,
       ),
     leave =
-      /\b(leave|day off|not coming|not be coming|not come|absent|time off|holiday|won't (?:come|work|be coming)|can't (?:come|work)|half day)\b|छुट्टी|नहीं आ|नही आ|ರಜೆ|ಬರುವುದಿಲ್ಲ/.test(
+      /\b(leave|day off|not coming|not be coming|not come|absent|time off|holiday|won't (?:come|work|be coming)|can't (?:come|work)|half day|chh?utti|chhuti|nahi aa\w*|nahin aa\w*|na aa\w*|nahi aa paa\w*|aadha din|raje|barolla|baralla|barodilla|baruvudilla)\b|छुट्टी|नहीं आ|नही आ|आधा दिन|ರಜೆ|ಬರುವುದಿಲ್ಲ|ಬರಲ್ಲ/.test(
         s,
       );
   if (Number(advance) + Number(extra) + Number(leave) > 1)
@@ -255,7 +275,7 @@ export function parseIntent(text: string, today: string): Intent {
         ? "advance"
         : extra
           ? "extra_work"
-          : /half|आधा|ಅರ್ಧ/.test(s)
+          : /half|आधा|ಅರ್ಧ|\baadha\b|\bardha\b/.test(s)
             ? "half_day"
             : "leave",
       date: spokenDate(s, today),

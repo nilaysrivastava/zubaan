@@ -1,35 +1,67 @@
-# Zubaan
+# Zubaan · ज़ुबान · ಮಾತು
 
-**A spoken promise, kept.** Voice-first work agreements between domestic workers and households. Two languages, independent approvals, one shared understanding.
+**A spoken promise, kept.** Voice-first work agreements between domestic workers and the households they work for, in the language each person thinks in.
 
-React/TypeScript PWA, Express API and PostgreSQL. Warm ivory, forest green and saffron; self-hosted Fraunces and DM Sans. See [upgrade review](docs/UPGRADE-REVIEW.md) for priorities and hackathon deliverables.
+**[Try the live demo →](https://zubaan-voice.vercel.app)** No sign-up needed. Tap **Talk as Kamla** and say *“kal main nahi aaungi”*.
 
-Live demo: https://zubaan-voice.vercel.app
+![Payday explained: ₹6,000 salary, one extra leave deducted, a disputed day left out, ₹5,800 undisputed](docs/payday-v2.jpg)
 
-The frontend and private-account API are live. Signup/login, independent approvals and persistent PostgreSQL records have been verified through the Vercel frontend. API: https://zubaan-api-nilay.onrender.com. Public source: https://github.com/nilaysrivastava/zubaan.
+## The problem
 
-## A conversation as the interface
+India has millions of domestic workers. Almost none of them have anything in writing. The deal is spoken once, at the door: *“6,000 a month, Sundays off, two leaves.”* Months later, two people remember two different things. Was it two leaves or four? Does a half day count? Was the advance already cut? The person with less power usually loses that argument.
 
-After sign-in, Zubaan opens a focused voice workspace. Tap the microphone once to start a conversation; replies can alternate with listening automatically. Say “I am not coming tomorrow”, “explain my pay”, “I received 5000”, or “make a new promise”. The assistant asks for missing details and reads back important changes before saving. Say “yes”, “cancel”, “repeat”, or “stop listening”.
+Paper contracts don't fix this. Many workers can't read them, the two people often speak different languages, and a form feels like a legal threat. They already have a voice. What's missing is a **shared memory** that both of them heard and agreed to.
 
-Explore records keeps the complete original interface available, with Back to voice for returning. Typed requests, buttons and Wispr Flow use the same task controller. Public demo cards now enter with one click. See [the voice experience design and boundaries](docs/VOICE-EXPERIENCE.md).
+## What Zubaan does
 
-This is a task-focused conversational controller, not an unrestricted general-purpose AI. Browser speech support and installed voices vary. The user confirmed the repaired Groq microphone flow works in the in-app browser; broader device/noisy-room accuracy testing remains outstanding. This conversation transcribes requests without saving original voice clips. Original audio recording remains available in the records interface. Passwords stay in the secure sign-in form. Private accounts and the limited public demo can opt into Groq-hosted Qwen 3.8 27B understanding and Whisper Large V3 transcription, using one server-side key on the provider Free plan. Device speech synthesis handles playback. See [AI integration](docs/AI-INTEGRATION.md).
+1. **Each person speaks the deal in their own language.** Kamla speaks Kannada and Mrs Sharma speaks Hindi. Zubaan pulls out each term: pay, hours, days off, paid leaves, deduction, extra-work rate, payday.
+2. **Each term is read back to each person separately,** and each one approves it on their own. If they disagree (Kamla heard 4 leaves, Mrs Sharma said 2), Zubaan shows the difference so they can settle it, for example on 3. Nobody can approve for the other person; the server rejects forged approvals.
+3. **Daily life is logged by voice.** *“Kal nahi aaungi”*, *“2 hazaar advance chahiye”*, *“extra kaam kiya”*. The other person confirms or disputes each entry.
+4. **Payday is explained, rupee by rupee.** Code, not the AI, calculates pay from the agreed terms. Disputed days are left out and clearly marked, never assumed.
 
-## Try the demo
+### Why it's different
+- **Two voices, equal say.** Each person consents, speaks and approves separately, on their own account.
+- **The AI never decides.** It only interprets requests. It can't approve, calculate money, or save anything without a spoken “yes” after a read-back.
+- **Built for how India speaks.** Hindi, Kannada and English, typed or spoken, in native script *or* romanized Hinglish. Replies follow the language you used.
+- **Nothing is hidden.** Every change creates a new sealed version, and both people re-approve it.
 
-Public fictional accounts are shown on the sign-in screen:
+## How it works
 
-| Username | Password | Role |
-| --- | --- | --- |
-| kamla_demo | VoiceDemo!2026 | Worker |
-| sharma_demo | VoiceDemo!2026 | Employer |
+```mermaid
+flowchart LR
+  A[Voice or text<br/>Hindi · Kannada · English] --> B[Speech to text<br/>Whisper Large V3 or browser]
+  B --> C{Understanding}
+  C -->|AI on| D[Groq LLM<br/>schema-validated JSON]
+  C -->|keyless| E[Rule parser<br/>Hinglish aware]
+  D --> F[Read-back<br/>in the speaker's language]
+  E --> F
+  F -->|spoken “yes”| G[(Server: auth, CSRF,<br/>ownership, revisions)]
+  G --> H[Partner confirms<br/>or disputes]
+  G --> I[Deterministic payday<br/>TypeScript, no AI]
+```
 
-Demo accounts open isolated browser data and cannot access private cloud records. The guided story shows the signature mismatch → agreement → disputed day → ₹5,800 payday sequence. These are fictional examples, not field results.
+| Layer | Choice |
+| --- | --- |
+| App | React 19 + TypeScript PWA (Vite), installable, offline shell |
+| API | Express 5, Zod validation, Helmet, rate limits |
+| Data | PostgreSQL in production (Render), SQLite locally |
+| Speech | Groq Whisper Large V3 (multilingual) or browser speech; device voices read replies aloud |
+| Understanding | Groq-hosted LLM with JSON-schema checks, an automatic fallback to a stable model, and a rule parser when no key is set |
+| Security | scrypt passwords, hashed HttpOnly session tokens, CSRF, username-bound single-use invitations |
 
-## Run without keys
+## Try it
 
-Node 22.19+ recommended:
+| | |
+| --- | --- |
+| Live demo | https://zubaan-voice.vercel.app |
+| Demo accounts | Tap **Talk as Kamla** (worker) or **Talk as Mrs Sharma** (employer). Credentials are under “Demo usernames and password”. |
+| Things to say | “kal main nahi aaungi” · “मार्च की तनख्वाह बताओ” · “ನಾಳೆ ರಜೆ ಬೇಕು” · “I received 5000” · “make a new promise” |
+
+The demo uses fictional data that stays in your browser. Its smarter voice (Groq) is on by default and can be turned off in one tap; private accounts are always opt-in. The full walkthrough is in [docs/DEMO.md](docs/DEMO.md).
+
+## Run it locally (no keys needed)
+
+Node 22.13 or newer (below 23):
 
 ```sh
 npm ci
@@ -37,60 +69,36 @@ npm run build
 npm start
 ```
 
-Open http://localhost:3001. No `.env` or secret keys are needed for the main screen and demo. For development use `npm run dev` and http://localhost:5173.
+Open http://localhost:3001. Or use Docker:
 
 ```sh
 docker compose up --build
 ```
 
-The exact `docker-compose.yml` publishes port 3001 and keeps local SQLite data in a named volume. It enables local account testing with non-Secure cookies for localhost only. Production uses HTTPS and Secure cookies. Docker execution has not been tested on this machine because Docker is unavailable.
+(The Docker setup hasn't been tested on our machines yet.)
 
-## What is implemented
+Without keys, everything works except cloud speech and AI understanding: typed or browser-speech requests go through the rule parser. To enable the smarter voice, set `GROQ_API_KEY` (server-only, never `VITE_*`). See [.env.example](.env.example) for all options and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for hosting.
 
-- Signup/login with private usernames and passwords; independent participant sessions.
-- HttpOnly, SameSite, Secure production cookies, hashed session tokens, scrypt passwords, CSRF checks, input validation and rate limits.
-- Participant-only PostgreSQL records and audio; no public database access or browser service keys.
-- Username-bound invitations, seven-day expiry and single-use joining.
-- Both participants consent, speak separately, review each populated term and finally approve. Server rejects forged counterpart approvals.
-- Mismatch resolution, immutable sealed versions and fresh approvals after term changes.
-- Opposite-party daily log confirmation, disputes excluded from pay, deterministic payday calculation and worker-reported receipts.
-- Private cloud audio backups, account-scoped local caches, optimistic revisions, conflict recovery and JSON export.
-- Responsive sign-in, multilingual read-back, Easy View, guided demo, printable receipts and expiring read-only links.
-- Keyless conservative extraction, manual/Wispr text entry, browser speech and optional server speech/AI adapters.
+`npm run check` runs the tests (Vitest), the TypeScript check and the production build. The tests cover pay rules, mismatched terms, sealed versions, account and session security, CSRF, data isolation between accounts, forged approvals, AI output validation and Hinglish/Kannada understanding.
 
-## Hosting and configuration
+## Wispr Flow
 
-Vercel can serve `dist`; Render runs the API and a private PostgreSQL database in Singapore. API requests are proxied through the frontend origin so session cookies remain same-origin. The server also serves the complete app independently.
+[Wispr Flow](https://wisprflow.ai) works inside the app: dictate into the request box in any language and it goes through the same task controller as speech.
 
-| Variable | Use |
-| --- | --- |
-| DATABASE_URL | Server-only PostgreSQL connection; omit for local SQLite |
-| DATABASE_SSL | true for externally hosted TLS databases; false for Render's private network |
-| NODE_ENV | production for deployed servers |
-| PORT | Default 3001; Render supplies its own |
-| ALLOW_LOCAL_ACCOUNTS | Explicit opt-in for SQLite accounts; enabled outside production |
-| SARVAM_API_KEY | Optional server transcription |
-| SARVAM_STT_MODEL | Default saaras:v4 |
-| LLM_API_KEY | Optional authenticated extraction |
-| LLM_BASE_URL | OpenAI-compatible v1 endpoint |
-| LLM_MODEL | Default gpt-4.1-mini |
+## Limits
 
-Never commit `.env` or put secrets in `VITE_*` variables. Without PostgreSQL, production private signup fails closed while the demo remains usable. Free Render compute sleeps when idle. **The free database expires on 30 December 2026 IST. Export records and migrate PostgreSQL before expiry.** This is an evaluation deployment, not permanent free hosting. Existing Supabase projects were left unchanged because no free slot was available.
+- It's a shared record of what two people understood, not a legal contract or identity check.
+- Native-speaker review of the Hindi and Kannada text, and accuracy testing on noisy phones, are still to do.
+- Spoken replies depend on the voices installed on the device; Kannada voices are often missing.
+- No real money moves. Payments are what the worker reports receiving.
 
-## Honest limits
+More detail: [AI integration](docs/AI-INTEGRATION.md) · [Voice experience](docs/VOICE-EXPERIENCE.md) · [Design system](design-system/zubaan/MASTER.md) · [Development notes](docs/dev/)
 
-A shared record of understanding, not a legal contract or verified identity. Username possession does not verify legal identity. There is no automated password recovery yet. Read-only receipt links reveal names and terms to anyone holding the link; create them deliberately. They expire after 30 days. Exported JSON is private and should be stored securely. Audio is sensitive and is accessible only to participants through authenticated endpoints. Browser speech may process audio through its vendor.
+## Roadmap
 
-Without provider keys, extraction is a deliberately limited explicit-phrase parser. Unknown terms stay empty. AI never calculates pay or grants approval. Groq understanding and synthetic English transcription have been tested live; native-speaker translation quality and noisy-device speech accuracy remain unverified. TTS depends on available device voices. Full navigation translation and accessibility field testing remain future work.
-
-No daily prorating, statutory payroll compliance, biometric verification, real money transfers or field-pilot results are claimed. Pending/disputed entries remain excluded and pay remains provisional where relevant.
-
-## Validation and submission
-
-`npm run check`: **125 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite. A separate live PostgreSQL check passed signup/session cookies, private data isolation, invitations, independent sealing, confirmed and disputed logs, server-calculated 5800 payday, exports, public receipts and logout through the Vercel proxy. The PostgreSQL JSONB key-order regression is covered by a dedicated test.
-
-[Original product review](docs/PRODUCT-REVIEW.md) describes the earlier prototype; [upgrade review](docs/UPGRADE-REVIEW.md) supersedes its authentication/storage limitations. [Demo script](docs/DEMO.md) and [design system](design-system/zubaan/MASTER.md) are included.
-
-Round 2 requires public GitHub source, a keyless Docker start, a text-readable pitch PDF and a public/unlisted YouTube video of at most three minutes. No final submission has been performed. The repository is public with the owner’s approval. The final event submission remains a user action.
-
-Completed agent actions show their updated record, status and a direct link into the relevant household/section. Talk and Records share navigation; returning to Talk preserves the last result. Preferences and account controls are grouped in one dialog.
+- WhatsApp voice notes in and out: the place workers already are
+- Phone number + OTP sign-in and invitations shared on WhatsApp
+- Tamil, Telugu, Bengali and Odia, with natural Indian-language voices (e.g. Sarvam Bulbul)
+- Payday reminders, a UPI payment link from the employer, and voice-confirmed receipt
+- One view of income across every household a worker serves
+- A gentle check against the state's minimum wage for domestic work

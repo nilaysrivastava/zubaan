@@ -139,3 +139,28 @@ export const ui: Record<
     yourPromises: "ನಿಮ್ಮ ಒಪ್ಪಂದಗಳು",
   },
 };
+
+// Guess the language a person actually spoke or typed, so replies follow them.
+// Returns undefined when the text is too short or mixed to be sure.
+const romanHindi =
+  /\b(?:main|mai|mujhe|mera|meri|mere|hai|hain|nahi|nahin|kal|aaj|parso|aaungi|aaunga|chhutti|chutti|kitna|kitne|kitni|paise|paisa|mila|mili|milega|tankhwah|pagaar|kya|kyun|haan|ji|bhi|wala|wali|dijiye|karo|kaam|aadha|udhaar|baaki|samjhauta|vaada)\b/g;
+const romanKannada =
+  /\b(?:naanu|nanage|nanna|naale|ninne|ivattu|illa|beku|beda|barolla|baralla|raje|sambala|eshtu|kelasa|haudu|maadi|hogi|banni|ide|alla|mungada)\b/g;
+const englishWords =
+  /\b(?:i|am|is|the|my|me|will|not|coming|tomorrow|today|yesterday|what|how|much|pay|leave|day|off|please|explain|received|salary|make|new|promise|show)\b/g;
+export function detectLanguage(text: string): Lang | undefined {
+  const s = text.toLowerCase();
+  const kannada = (s.match(/[ಀ-೿]/g) ?? []).length,
+    devanagari = (s.match(/[ऀ-ॿ]/g) ?? []).length;
+  if (kannada >= 2 && kannada >= devanagari) return "kn-IN";
+  if (devanagari >= 2) return "hi-IN";
+  const words = s.split(/\s+/).filter(Boolean);
+  if (words.length < 2) return undefined;
+  const hi = (s.match(romanHindi) ?? []).length,
+    kn = (s.match(romanKannada) ?? []).length,
+    en = (s.match(englishWords) ?? []).length;
+  if (kn >= 1 && kn > hi) return "kn-IN";
+  if (hi >= 2 || (hi >= 1 && en === 0)) return "hi-IN";
+  if (en >= 2 && hi === 0 && kn === 0) return "en-IN";
+  return undefined;
+}
