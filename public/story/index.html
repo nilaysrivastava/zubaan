@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zubaan · a spoken promise, kept</title>
+<meta name="description" content="Under the banyan, promises are made out loud. Zubaan lets a domestic worker and her employer say the deal in their own languages, catches where they heard it differently, and keeps one promise both can replay.">
+<meta name="theme-color" content="#07130d">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/story/fonts/fraunces-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/story/motion.js"></script>
+<link rel="stylesheet" href="/story/story.css">
+</head>
+<body>
+<div class="veil" id="veil" aria-hidden="true"><div><span class="veil-mark"><i></i><i></i><i></i><i></i><i></i></span><p>under the banyan…</p></div></div>
+
+<!-- the forest you walk through: mist, light shafts, parallax foliage, scene set pieces, animals -->
+<div class="forest" id="forest" aria-hidden="true">
+  <div class="sky" id="sky"></div>
+  <div class="sunball"></div>
+  <div class="mist-fallback"><i></i><i></i><i></i></div>
+  <div class="rays" id="rays"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="layer l0" data-depth="0"></div>
+  <div class="layer l1" data-depth="1"></div>
+  <div class="sets" id="sets"></div>
+  <div class="fauna" id="fauna"></div>
+  <div class="layer l2" data-depth="2"></div>
+  <div class="layer l3" data-depth="3"></div>
+  <div class="mist-front"><i></i><i></i></div>
+</div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/story/" aria-label="Zubaan story home">
+    <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <span>zubaan<b>.</b></span>
+  </a>
+  <div class="top-right">
+    <button class="sound" id="soundBtn" type="button" aria-pressed="false" title="Soft jungle sound, off by default"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="lbl">Sound off</span></button>
+    <a class="skip" href="/">Skip to the live demo →</a>
+    <a class="btn small" href="/">Enter Zubaan</a>
+  </div>
+</header>
+
+<nav class="rail" id="rail" aria-label="Chapters">
+  <a href="#top" data-ch="0"><i></i><span>Banyan gate</span></a>
+  <a href="#voices" data-ch="1"><i></i><span>The stream</span></a>
+  <a href="#arch" data-ch="2"><i></i><span>Vine arch</span></a>
+  <a href="#parrot" data-ch="3"><i></i><span>Canopy</span></a>
+  <a href="#sealed" data-ch="4"><i></i><span>The stump</span></a>
+  <a href="#month" data-ch="5"><i></i><span>Forest floor</span></a>
+  <a href="#ledger" data-ch="6"><i></i><span>Waterfall</span></a>
+</nav>
+
+<main id="main">
+
+<!-- 1. BANYAN GATE -->
+<section class="hero" id="top" data-scene="0">
+  <div class="stage">
+    <svg class="banyan" id="banyan" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs id="artDefs"></defs>
+      <g id="banyanBack"></g>
+      <g id="banyanRoots"></g>
+      <g id="banyanFront"></g>
+      <g id="toran"></g>
+    </svg>
+    <svg class="hero-fauna" id="heroFauna" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="diya-glow" id="diyaGlow" aria-hidden="true"></div>
+
+    <div class="hero-copy" id="heroCopy">
+      <p class="tilde">~ under the banyan, promises are made out loud ~</p>
+      <h1>A spoken promise,<br><em>kept.</em></h1>
+      <p class="lede">In India, domestic work is agreed by talking, at the door, often in two languages. Zubaan lets a worker and her employer say the deal in their own words, catches where they heard it differently, and keeps <b>one promise both can replay</b>.</p>
+      <div class="cta"><a class="btn big" href="/">Enter the live demo →</a><a class="btn ghost big" href="#voices">Walk into the forest</a></div>
+      <p class="hint">Scroll to walk in, or go straight to the <a href="/">live demo</a>.</p>
+    </div>
+
+    <div class="threshold-card" id="thresholdCard">
+      <p class="tilde">~ one job, agreed at the door ~</p>
+      <h3>Kamla · cook and cleaner</h3>
+      <div class="row"><span>Hours</span><b>7:00 – 10:00</b></div>
+      <div class="row"><span>Pay</span><b>₹6,000 a month</b></div>
+      <div class="row"><span>Weekly off</span><b>Sunday</b></div>
+      <div class="row"><span>Written down</span><b class="none">nothing</b></div>
+    </div>
+    <div class="scrollhint" aria-hidden="true">scroll to walk in<span></span></div>
+  </div>
+</section>
+
+<!-- 2. THE STREAM -->
+<section class="story" id="voices" data-scene="1">
+  <div class="wrap grid">
+    <div class="steps">
+      <div class="step"><p class="eyebrow tilde">~ i · at the door ~</p><h2>Two minutes. Out loud. Nothing written.</h2>
+        <p>Pay, hours, tasks, the weekly off and leave are settled in one conversation. <b>The deal lives only in two memories.</b></p></div>
+      <div class="step"><p class="eyebrow tilde">~ ii · two streams ~</p><h2>She thinks in Kannada. Her employer speaks Hindi.</h2>
+        <p>Mrs Sharma speaks Hindi and English. Kamla thinks in Kannada. Both leave sure of the deal, and <b>sometimes they genuinely remember different ones.</b></p></div>
+      <div class="step"><p class="eyebrow tilde">~ iii · consent first ~</p><h2>With Zubaan, both say it. Separately.</h2>
+        <p>Each person agrees to recording, then holds the mic and says the deal in their own words and language mix. No forms. Push-to-talk only.</p></div>
+    </div>
+    <div class="visual"><div class="panel voices" id="voicePanel">
+      <h4>Two voices, one deal</h4>
+      <div class="voice sharma"><span class="who">S</span><div><small>Mrs Sharma · हिन्दी</small><p>“Kamla ji subah 7 se 10, khana aur safai, 6,000 rupaye mahina, Sunday chhutti, <mark>do paid leave</mark>.”</p></div></div>
+      <svg class="wave-pair" viewBox="0 0 520 120" aria-hidden="true"><path class="w w1" d=""/><path class="w w2" d=""/></svg>
+      <div class="voice kamla"><span class="who">K</span><div><small>Kamla · ಕನ್ನಡ</small><p>“Tingala sambala aaru saavira, bhanuvara raje, <mark>naalku raje</mark>.”</p></div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 3. THE VINE ARCH -->
+<section class="story" id="arch" data-scene="2">
+  <div class="wrap grid">
+    <div class="steps">
+      <div class="step"><p class="eyebrow tilde">~ iv · the gap ~</p><h2>Two vines that don't meet.</h2>
+        <p>Zubaan turns each person's words into the same terms and compares them one by one. Pay, hours and weekly off match. <b>Paid leave doesn't: two, and four.</b></p></div>
+      <div class="step"><p class="eyebrow tilde">~ v · it asks, it never picks ~</p><h2>A question for both, not a verdict.</h2>
+        <p>The difference is shown side by side and explained to each in their own language. Zubaan never decides who is right, never favours the employer, never invents a compromise.</p></div>
+      <div class="step"><p class="eyebrow tilde">~ vi · they meet ~</p><h2>Caught on day one, not on payday.</h2>
+        <p>They talk it through and settle on three. The vines knot into an arch. <b>Silence never counts as yes.</b></p></div>
+    </div>
+    <div class="visual"><div class="panel promise" id="promise">
+      <h4>The promise, term by term</h4>
+      <div class="term ok"><span>Monthly pay</span><b>₹6,000</b><i>✓ ✓</i></div>
+      <div class="term ok"><span>Hours</span><b>7:00 – 10:00</b><i>✓ ✓</i></div>
+      <div class="term ok"><span>Weekly off</span><b>Sunday</b><i>✓ ✓</i></div>
+      <div class="term gap" id="leaveTerm"><span>Paid leave / month</span>
+        <b class="split"><em><small>Mrs Sharma</small>2</em><em class="neq">≠</em><em><small>Kamla</small>4</em></b>
+        <b class="agreed">3</b><i id="leaveTicks">?</i></div>
+      <p class="promise-foot" id="promiseFoot">Amber means the two people heard different things.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- 4. THE CANOPY -->
+<section class="story" id="parrot" data-scene="3">
+  <div class="wrap grid">
+    <div class="steps">
+      <div class="step"><p class="eyebrow tilde">~ vii · the tota repeats ~</p><h2>Every number, said back.</h2>
+        <p>Like the parrot that repeats what it hears, Zubaan reads every name, amount, day and leave count back to each person, in their own language.</p></div>
+      <div class="step"><p class="eyebrow tilde">~ viii · haan, howdu ~</p><h2>Two yeses, to the same words.</h2>
+        <p>Kamla answers “howdu”. Mrs Sharma answers “haan”. <b>Both must approve the identical version.</b> Tap the parrot to hear it again.</p></div>
+    </div>
+    <div class="visual"><div class="panel parrot-panel" id="parrotPanel">
+      <button class="tota-btn" id="totaBtn" type="button" aria-label="Replay the parrot's read-back"><svg class="tota" id="tota" viewBox="0 0 220 200" aria-hidden="true"></svg></button>
+      <div class="echo e1"><small>to Mrs Sharma · हिन्दी</small><p>“Chhe hazaar rupaye, har mahine paanch tareekh ko. Teen chhutti. Theek hai?”</p><span class="ans">“haan” ✓</span></div>
+      <div class="echo e2"><small>to Kamla · ಕನ್ನಡ</small><p>“Tingala sambala aaru saavira rupayi. Mooru raje. Sari na?”</p><span class="ans">“howdu” ✓</span></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 5. THE STUMP STAGE -->
+<section class="story" id="sealed" data-scene="4">
+  <div class="wrap grid">
+    <div class="steps">
+      <div class="step"><p class="eyebrow tilde">~ ix · sealed on a leaf ~</p><h2>A promise receipt both can replay.</h2>
+        <p>Saved only when both approve. Both voices, both yeses, and a summary each can play in their own language. <b>Her own copy, independently.</b></p></div>
+      <div class="step"><p class="eyebrow tilde">~ x · never overwritten ~</p><h2>Change it, and it becomes version two.</h2>
+        <p>Any change needs both voices again. Version one stays replayable, and past paydays never change. Tap the leaf to turn it over.</p></div>
+    </div>
+    <div class="visual"><button class="receipt" id="receipt" type="button" aria-label="Turn the receipt leaf over">
+      <span class="leafcard front">
+        <span class="lc-h">Promise receipt <b class="ver">v1</b></span>
+        <span class="lc-who">Kamla & Mrs Sharma</span>
+        <span class="lc-terms">₹6,000 · 7:00–10:00 · Sunday off · 3 paid leaves</span>
+        <svg class="stamp" viewBox="0 0 300 60" aria-hidden="true"><path class="sw1" d=""/><path class="sw2" d=""/></svg>
+        <span class="r-row"><span>Mrs Sharma: “haan”</span><i>✓</i></span>
+        <span class="r-row"><span>Kamla: “howdu”</span><i>✓</i></span>
+        <span class="r-play"><span class="play">▶</span> ಕನ್ನಡ <span class="play">▶</span> हिन्दी</span>
+      </span>
+      <span class="leafcard back">
+        <span class="lc-h">History</span>
+        <span class="r-row"><span>v1 · sealed by both</span><i>✓</i></span>
+        <span class="r-row pend"><span>v2 · ₹7,000 proposed</span><i>…</i></span>
+        <span class="lc-note">v2 needs both voices. Until then, v1 stands and March's pay is unchanged.</span>
+      </span>
+    </button></div>
+  </div>
+</section>
+
+<!-- 6. THE FOREST FLOOR -->
+<section class="story" id="month" data-scene="5">
+  <div class="wrap grid">
+    <div class="steps">
+      <div class="step"><p class="eyebrow tilde">~ xi · the month, by voice ~</p><h2>“Kamla aaj nahi aayegi.”</h2>
+        <p>Leaves and extra work are logged as they happen, by voice. The other person confirms or disputes each entry.</p></div>
+      <div class="step"><p class="eyebrow tilde">~ xii · a red leaf on the ground ~</p><h2>Disputed is not deducted.</h2>
+        <p>Kamla says she worked an extra day; Mrs Sharma disputes it. <b>The entry stays visible, flagged red, and is left out of pay</b> until both agree.</p></div>
+    </div>
+    <div class="visual"><div class="panel month" id="monthPanel">
+      <h4>March · Kamla <span class="demo">demo data</span></h4>
+      <div class="cal" id="cal" role="img" aria-label="March: four confirmed leaves and one disputed extra-work day"></div>
+      <div class="legend"><span><i class="lv"></i>confirmed leave</span><span><i class="dp"></i>disputed extra day</span><span><i class="off"></i>Sunday off</span></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 7. THE WATERFALL CLEARING -->
+<section class="story" id="ledger" data-scene="6">
+  <div class="wrap grid">
+    <div class="steps">
+      <div class="step"><p class="eyebrow tilde">~ xiii · payday, line by line ~</p><h2>Pay she can hear.</h2>
+        <p>Only confirmed terms and confirmed entries count. No agreed rule means no deduction. The arithmetic is plain, tested code, never the AI.</p></div>
+      <div class="step"><p class="eyebrow tilde">~ xiv · what was actually paid ~</p><h2>“Kam mila, paanch hazaar.”</h2>
+        <p>Kamla says what she received. ₹5,000 against ₹5,800 leaves <b>₹800 outstanding</b>, with the disputed ₹150 shown separately. Payments are self-reported, not bank-verified.</p></div>
+    </div>
+    <div class="visual"><div class="palmleaf" id="palmleaf">
+      <div class="pl-head"><span>Payday · March</span><span class="demo">demo data</span></div>
+      <div class="s-row"><span>Monthly pay</span><b>₹6,000</b></div>
+      <div class="s-row minus"><span>4 leaves, 3 paid: 1 × ₹200</span><b>− ₹200</b></div>
+      <div class="s-row"><span>Confirmed extra work</span><b>₹0</b></div>
+      <div class="s-row disputed"><span>Disputed extra day, not counted</span><b>₹150</b></div>
+      <div class="s-row total"><span>Confirmed amount due</span><b id="dueVal">₹5,800</b></div>
+      <div class="s-row paid"><span>Kamla: received ₹5,000</span><b>₹800 open</b></div>
+    </div></div>
+  </div>
+</section>
+
+<section class="witness" id="witness" data-scene="6">
+  <div class="wrap">
+    <p class="eyebrow tilde">~ a neutral witness ~</p>
+    <h2>Not a judge. <em>A witness.</em></h2>
+    <div class="principles">
+      <article><span>⚖</span><h3>Never picks a winner</h3><p>Different understandings are shown side by side and resolved together.</p></article>
+      <article><span>◐</span><h3>Disputed is not deducted</h3><p>An entry the other person rejects is kept, flagged, and left out of pay.</p></article>
+      <article><span>↺</span><h3>Versions, never overwrites</h3><p>Any change needs both approvals again. Old promises stay replayable.</p></article>
+      <article><span>◎</span><h3>Her own copy</h3><p>Each person can open the receipt and its history independently.</p></article>
+      <article><span>✋</span><h3>Consent first</h3><p>Separate consent, push-to-talk only, and either person can decline or exit.</p></article>
+      <article><span>⌁</span><h3>AI reads, code decides</h3><p>Language models interpret speech. Approvals and money use plain, tested rules.</p></article>
+    </div>
+    <p class="proof"><b>152</b> automated tests pass, covering mismatches, version-bound approvals, disputed entries, missing rules, partial payments and private data isolation.</p>
+  </div>
+</section>
+
+<section class="final" id="enter" data-scene="7">
+  <div class="wrap">
+    <p class="tilde">~ the moon rises ~</p>
+    <h2>Hear both sides of <em>one promise.</em></h2>
+    <p>Try the fictional demo as Kamla, the worker, or Mrs Sharma, her employer. The demo accounts are on the sign-in screen.</p>
+    <div class="cta center"><a class="btn big" href="/">Enter the live demo →</a></div>
+    <p class="fine">A shared record of understanding, not a legal contract. Demo people and numbers are fictional.</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <span>zubaan<b>.</b> Your word, in your language.</span>
+  <span>Built for “India Runs on Voice”, Scaler × Wispr Flow · <a href="https://github.com/nilaysrivastava/zubaan" rel="noreferrer">Source on GitHub</a></span>
+</footer>
+
+<script src="/story/vendor/lenis.min.js" defer></script>
+<script src="/story/art.js" defer></script>
+<script src="/story/mist.js" defer></script>
+<script src="/story/sound.js" defer></script>
+<script src="/story/story.js" defer></script>
+<script src="/story/night.js" defer></script>
+</body>
+</html>
