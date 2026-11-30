@@ -829,7 +829,7 @@ export default function VoiceWorkspace({
         `${w.extraWork}: ${currency(pay.bonus)}`,
         `${w.advances}: ${currency(pay.advances)}`,
         tr(
-          `${pay.excluded.length} pending or disputed entries left out`,
+          `${pay.excluded.length} pending or disputed ${pay.excluded.length === 1 ? "entry" : "entries"} left out`,
           `${pay.excluded.length} बाकी या विवादित दिन शामिल नहीं`,
           `${pay.excluded.length} ಬಾಕಿ ಅಥವಾ ವಿವಾದಿತ ದಿನಗಳು ಸೇರಿಲ್ಲ`,
 
@@ -2441,7 +2441,7 @@ export default function VoiceWorkspace({
                 placeholder={
                   reply.text
                     ? "Ask your next question…"
-                    : "Or type what you need…"
+                    : "Or type, or dictate with Wispr Flow…"
                 }
                 autoComplete="off"
               />
