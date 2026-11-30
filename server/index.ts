@@ -17,6 +17,9 @@ import { cloud, authenticated } from "./cloud";
 import {
   aiConfig,
   jsonCompletion,
+  conversationContextSchema,
+  replyPrompt,
+  validPhrasedReply,
   understandingSchema,
   understandPrompt,
 } from "./ai";
@@ -224,12 +227,7 @@ app.post("/api/ai/understand", aiIdentity, aiRate, async (req, res) => {
       today: z.iso.date(),
       language: languages,
       aiConsent: z.literal(true),
-      context: z
-        .object({
-          kind: z.enum(["idle", "date", "amount", "effective"]),
-          prompt: z.string().max(600),
-        })
-        .strict(),
+      context: conversationContextSchema,
     })
     .strict()
     .safeParse(req.body);
@@ -256,6 +254,42 @@ app.post("/api/ai/understand", aiIdentity, aiRate, async (req, res) => {
       error:
         "AI understanding is unavailable. Try a simpler request or use the controls.",
     });
+  }
+});
+app.post("/api/ai/reply", aiIdentity, aiRate, async (req, res) => {
+  const parsed = z
+    .object({
+      text: z.string().min(1).max(2400),
+      question: z.string().max(500),
+      language: languages,
+      aiConsent: z.literal(true),
+    })
+    .strict()
+    .safeParse(req.body);
+  if (!parsed.success) {
+    res
+      .status(400)
+      .json({ error: "Provide reply facts and enable cloud AI first." });
+    return;
+  }
+  if (!aiConfig()) {
+    res.status(503).json({ error: "AI phrasing is not configured." });
+    return;
+  }
+  try {
+    const result = z
+      .object({ reply: z.string().min(1).max(1600) })
+      .strict()
+      .parse(await jsonCompletion(replyPrompt, parsed.data));
+    if (!validPhrasedReply(parsed.data.text, result.reply))
+      throw Error("altered facts");
+    res.json(result);
+  } catch {
+    res
+      .status(502)
+      .json({
+        error: "Natural phrasing unavailable; use the original verified reply.",
+      });
   }
 });
 app.post(

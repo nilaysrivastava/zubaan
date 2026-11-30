@@ -6,6 +6,7 @@ export type AiUnderstanding = {
     | "pay"
     | "income"
     | "pending"
+    | "status"
     | "review"
     | "new"
     | "revise"

@@ -358,7 +358,10 @@ export default function useAgentSpeech(
       if (voice) u.voice = voice;
       u.rate = 0.9;
       setPhase("speaking");
+      let advanced = false;
       const next = () => {
+        if (advanced) return;
+        advanced = true;
         if (alive.current && engaged.current && turn === generation.current)
           listen();
       };

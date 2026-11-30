@@ -33,3 +33,11 @@ This is a bounded AI-assisted work-record agent. It does not claim unrestricted 
 Deployed verification passed all 115 automated tests and GitHub CI. The live Vercel → Render → Groq path passed authenticated Hinglish interpretation, unknown-date slot removal, synthetic English Whisper upload and AI term extraction. In the live browser, the Hinglish request produced an explicit 1 December read-back and saved only after a raw confirmation, remaining pending for the partner. The microphone itself was not activated during automated UI testing.
 
 The final audit repaired the user's embedded-browser speech failure by offering Groq explicitly in the public demo as well as private accounts. The user subsequently confirmed the microphone flow works in the in-app browser. This is a functional device check, not a general accuracy benchmark.
+
+## Context upgrade
+
+Default understanding and reply phrasing now use `qwen/qwen3.8-27b` on the existing Groq free-tier key, in instruct mode. This is a preview model. Understanding receives six bounded recent turns, the actual current question and the active task summary. Full records are not sent.
+
+A dedicated status action answers from the last saved leave/entry, or asks which date when ambiguous. It never opens agreement terms for a leave-status question. Informational reply phrasing masks names and numbers in the browser; invented/duplicated placeholders, new numbers/URLs and loss of the pending-state distinction are rejected. Approval prompts remain deterministic. Stale phrasing responses cannot overwrite newer turns; speech is dispatched only after phrasing completes, with the canonical answer as fallback.
+
+Live fictional Qwen checks covered the reported leave → status case, an amount follow-up retaining advance context, and concise English/Hindi pending replies. Tests cover status routing and protected reply facts. Gemini unpaid services were excluded because their terms prohibit sensitive/personal input.

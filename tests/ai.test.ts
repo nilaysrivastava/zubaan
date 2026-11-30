@@ -102,7 +102,7 @@ describe("AI proposals stay inside the confirmation boundary", () => {
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe("https://api.groq.com/openai/v1/chat/completions");
     const body = JSON.parse(init.body);
-    expect(body.model).toBe("openai/gpt-oss-120b");
+    expect(body.model).toBe("qwen/qwen3.8-27b");
     expect(body.max_completion_tokens).toBe(1500);
     expect(body.messages[1].content).toBe('{"text":"fictional"}');
   });

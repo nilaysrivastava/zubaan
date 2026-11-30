@@ -21,6 +21,7 @@ export function proposalIntent(plan: AiUnderstanding, words: string): Intent {
       "pay",
       "income",
       "pending",
+      "status",
       "review",
       "new",
       "revise",
@@ -47,6 +48,7 @@ export function aiMayInterpret(kind: string, intent: Intent, answer: string) {
       "signout",
       "refresh",
       "respond",
+      "status",
       "multiple",
     ].includes(intent.kind)
   );

@@ -15,6 +15,7 @@ export type Intent =
         | "pay"
         | "income"
         | "pending"
+        | "status"
         | "review"
         | "new"
         | "revise"
@@ -160,6 +161,13 @@ export function parseIntent(text: string, today: string): Intent {
     return { kind: "repeat" };
   if (/^(reconnect|reload|refresh|check again)[.!?]*$/.test(s))
     return { kind: "refresh" };
+  if (
+    /(?:status|update|what happened|was .*approved|has .*approved|स्थिति|स्टेटस|मंजूर हुई|ಸ್ಥಿತಿ)/i.test(
+      s,
+    ) &&
+    /(?:leave|day off|request|advance|entry|chh?utti|chhuti|छुट्टी|रजा|रजे|रಜೆ)/i.test(s)
+  )
+    return { kind: "status" };
   if (/\b(help|what can you do)\b|मदद|ಸಹಾಯ/.test(s)) return { kind: "help" };
   if (/\b(sign out|log out)\b|लॉग आउट/.test(s)) return { kind: "signout" };
   if (

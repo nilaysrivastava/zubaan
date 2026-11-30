@@ -74,6 +74,7 @@ import WorkspaceHeader from "../components/WorkspaceHeader";
 import Modal from "../components/Modal";
 import OutcomeCard from "./OutcomeCard";
 import { commandOutcome } from "./outcome";
+import { maskReply, recentContext } from "./conversation";
 import type { RecordTarget } from "../lib/navigation";
 import type { AiCapabilities, AiUnderstanding } from "./ai-types";
 import { aiMayInterpret, proposalIntent } from "./ai-intent";
@@ -232,10 +233,20 @@ export default function VoiceWorkspace({
     [month, setMonth] = useState(demo ? "2026-03" : localDate().slice(0, 7));
   const [dialog, setDialog] = useState<Dialog>({ kind: "idle" }),
     [card, setCard] = useState<Card | null>(null),
-    [reply, setReply] = useState({ text: "", turn: 0 }),
+    [reply, setReply] = useState<{
+      text: string;
+      turn: number;
+      ready?: boolean;
+    }>({ text: "", turn: 0 }),
     [heard, setHeard] = useState(""),
     [history, setHistory] = useState<{ who: string; text: string }[]>([]),
     [notice, setNotice] = useState("");
+  const lastEntry = useRef<{ rowId: string; entryId: string } | null>(null);
+  const replySequence = useRef(0),
+    currentTask = useRef(""),
+    lastRequest = useRef(""),
+    historyRef = useRef(history);
+  historyRef.current = history;
   const rowsRef = useRef(rows),
     dialogRef = useRef(dialog),
     working = useRef(false),
@@ -307,10 +318,50 @@ export default function VoiceWorkspace({
     next: Dialog = { kind: "idle" },
     nextCard: Card | null = null,
   ) {
-    setReply((p) => ({ text: message, turn: p.turn + 1 }));
+    const sequence = ++replySequence.current;
+    const phrase =
+      cloudAi &&
+      Boolean(aiConfig?.understanding) &&
+      Boolean(message) &&
+      ["idle", "date", "amount", "effective"].includes(next.kind);
+    setReply({ text: message, turn: sequence, ready: !phrase });
     setDialog(next);
     setCard(nextCard);
     setHistory((h) => [...h, { who: "Zubaan", text: message }].slice(-16));
+    if (phrase) {
+      const names = rowsRef.current.flatMap((r) =>
+        Object.values(r.payload.record?.people ?? r.payload.draft!.people).map(
+          (p) => p.name,
+        ),
+      );
+      const masked = maskReply(message, names);
+      const question = maskReply(lastRequest.current, names).text.replace(
+        /\[\[F\d+\]\]/g,
+        "[private detail]",
+      );
+      api<{ reply: string }>("/api/ai/reply", {
+        text: masked.text,
+        question,
+        language,
+        aiConsent: true,
+      })
+        .then((result) => {
+          if (sequence !== replySequence.current) return;
+          const natural = masked.restore(result.reply);
+          setReply({ text: natural, turn: sequence, ready: true });
+          setHistory((h) =>
+            h.map((line, i) =>
+              i === h.length - 1 && line.who === "Zubaan"
+                ? { ...line, text: natural }
+                : line,
+            ),
+          );
+        })
+        .catch(() => {
+          if (sequence === replySequence.current)
+            setReply({ text: message, turn: sequence, ready: true });
+        });
+    }
   }
   const refresh = useCallback(async () => {
     if (demo) return true;
@@ -334,8 +385,8 @@ export default function VoiceWorkspace({
     return () => clearInterval(timer);
   }, [refresh]);
   useEffect(() => {
-    if (reply.text) speech.respond(reply.text);
-  }, [reply.turn]);
+    if (reply.text && reply.ready !== false) speech.respond(reply.text);
+  }, [reply.turn, reply.ready]);
   useEffect(() => {
     if (demo && local.current) {
       local.current = { ...local.current, language };
@@ -618,10 +669,77 @@ export default function VoiceWorkspace({
         },
       );
   }
+  function showEntryStatus(row: AgentRow, entryId: string) {
+    const entry = row.payload.record?.entries.find((e) => e.id === entryId);
+    if (!entry) {
+      say("That entry is unavailable. Please open your records.");
+      return;
+    }
+    lastEntry.current = { rowId: row.id, entryId };
+    const status =
+      entry.status === "pending"
+        ? "awaiting your partner’s response"
+        : entry.status;
+    say(
+      `${entryLabel[entry.type]} on ${readableDate(entry.date)} is ${status}. ${entry.status === "pending" ? "It does not affect pay until your partner confirms it." : entry.status === "disputed" ? "It stays excluded from pay." : "The shared record includes your partner’s answer."}`,
+      { kind: "idle" },
+      {
+        title: "Request status",
+        tone: "success",
+        outcome: { rowId: row.id, command: { kind: "entry", entryId } },
+      },
+    );
+  }
   async function runRequest(intent: Intent, words: string, row: AgentRow) {
     const p = row.payload.record,
       role = roleFor(row);
     setSelected(row.id);
+    currentTask.current = JSON.stringify({
+      request: intent,
+      question: words,
+      stage: "active",
+    }).slice(0, 800);
+    if (intent.kind === "status") {
+      const date = spokenDate(words, localDate());
+      const focused =
+        lastEntry.current?.rowId === row.id
+          ? row.payload.record?.entries.find(
+              (e) => e.id === lastEntry.current!.entryId,
+            )
+          : undefined;
+      if (focused && (!date || focused.date === date)) {
+        showEntryStatus(row, focused.id);
+        return;
+      }
+      const entries = (row.payload.record?.entries ?? []).filter(
+        (e) =>
+          (!date || e.date === date) &&
+          (!/leave|day off|छुट्टी|रजे|ರಜೆ/i.test(words) ||
+            e.type === "leave" ||
+            e.type === "half_day"),
+      );
+      if (entries.length === 1) {
+        showEntryStatus(row, entries[0].id);
+        return;
+      }
+      if (!entries.length) {
+        say(
+          "There is no matching leave or request in this household. Tell me another date, or open Records.",
+        );
+        return;
+      }
+      say("Which request do you want to check? Choose its date below.", {
+        kind: "choose",
+        entryRow: row.id,
+        intent,
+        words,
+        choices: entries.map((e) => ({
+          id: e.id,
+          label: `${entryLabel[e.type]} · ${e.date} · ${e.status}`,
+        })),
+      });
+      return;
+    }
     if (intent.kind === "review") {
       continueDraft(row);
       return;
@@ -921,6 +1039,11 @@ export default function VoiceWorkspace({
           ? { entryId: updated.payload.record?.entries.at(-1)?.id }
           : {}),
       };
+      if (completedCommand.entryId)
+        lastEntry.current = {
+          rowId: updated.id,
+          entryId: completedCommand.entryId,
+        };
       const result = commandOutcome(updated, completedCommand);
       say(
         action.command.kind === "seal"
@@ -1075,6 +1198,8 @@ export default function VoiceWorkspace({
     let words = raw.trim();
     if (!words || working.current) return;
     working.current = true;
+    replySequence.current++;
+    lastRequest.current = words;
     setBusy(true);
     setHeard(words);
     setText("");
@@ -1098,14 +1223,9 @@ export default function VoiceWorkspace({
             aiConsent: true,
             context: {
               kind: state.kind,
-              prompt:
-                state.kind === "date"
-                  ? "Which date?"
-                  : state.kind === "amount"
-                    ? "Which amount?"
-                    : state.kind === "effective"
-                      ? "Which effective month?"
-                      : "What task?",
+              prompt: reply.text.slice(0, 600) || "What task?",
+              recent: recentContext(historyRef.current),
+              task: currentTask.current.slice(0, 800),
             },
           });
           if (state.kind === "idle") {
@@ -1247,7 +1367,15 @@ export default function VoiceWorkspace({
         return;
       }
       if (state.kind === "choose") {
-        const id = matchChoice(words, state.choices);
+        const same =
+          /^(same(?: one| household)?|that one|wahi|वही|उसी घर|ಅದೇ)$/i.test(
+            words.trim(),
+          );
+        const id =
+          matchChoice(words, state.choices) ??
+          (same && selected && state.choices.some((c) => c.id === selected)
+            ? selected
+            : undefined);
         if (!id) {
           say(
             "I could not identify one choice. Say the name, first, second, or choose a button.",
@@ -1259,6 +1387,10 @@ export default function VoiceWorkspace({
         if (state.entryRow) {
           const row = rowById(state.entryRow);
           const e = row.payload.record!.entries.find((e) => e.id === id);
+          if (state.intent.kind === "status" && e) {
+            showEntryStatus(row, e.id);
+            return;
+          }
           if (!e || e.status !== "pending")
             throw Error(
               "That entry is no longer waiting for an answer. Ask for the latest pending entries.",
@@ -1539,6 +1671,13 @@ export default function VoiceWorkspace({
         );
         return;
       }
+      if (intent.kind === "status") {
+        const focus = lastEntry.current?.rowId ?? selected;
+        if (focus && rowsRef.current.some((r) => r.id === focus))
+          await runRequest(intent, words, rowById(focus));
+        else await chooseRequest(intent, words);
+        return;
+      }
       if (intent.kind === "pending") {
         const choices = rowsRef.current.flatMap((row) =>
           (row.payload.record?.entries ?? [])
@@ -1583,7 +1722,7 @@ export default function VoiceWorkspace({
         return;
       }
       if (understood?.clarification) {
-        say(`Please clarify: ${understood.clarification}`);
+        say(understood.clarification);
         return;
       }
       say(
@@ -1682,7 +1821,7 @@ export default function VoiceWorkspace({
   }
   const micCaption = voiceConnecting
     ? "Connecting voice…"
-    : busy
+    : busy || reply.ready === false
       ? c.thinking
       : speech.phase === "starting"
         ? "Opening microphone…"
