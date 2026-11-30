@@ -2,7 +2,7 @@
 
 | Resource | Status |
 | --- | --- |
-| Frontend | https://zubaan-nilay.vercel.app - Vercel Hobby |
+| Frontend | https://zubaan-voice.vercel.app - Vercel Hobby |
 | API | https://zubaan-api-nilay.onrender.com - Render Free, Singapore |
 | Source | https://github.com/nilaysrivastava/zubaan - public with owner approval |
 | Database | zubaan-records - Render Free PostgreSQL, private network only, Singapore |

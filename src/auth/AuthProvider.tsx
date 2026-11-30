@@ -71,7 +71,10 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     let alive = true;
     setLoading(true);
     fetch("/api/config", { signal: AbortSignal.timeout(15000) })
-      .then((r) => { if (!r.ok) throw Error("UNCONFIGURED"); return r.json(); })
+      .then((r) => {
+        if (!r.ok) throw Error("UNCONFIGURED");
+        return r.json();
+      })
       .then(async (config) => {
         if (!alive) return;
         setCloudReady(config.accounts);
@@ -85,19 +88,23 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
               "/api/auth/session",
             );
             if (alive && !sessionStorage.getItem("zubaan-demo-identity")) {
+              localStorage.setItem("zubaan-private-session", "1");
               setUser(data.user);
               setCsrfToken(data.csrfToken);
             }
-          } catch {
-            /* no signed-in session */
+          } catch (e) {
+            if ((e as Error & { status?: number }).status === 401)
+              localStorage.removeItem("zubaan-private-session");
           }
         }
         if (config.accounts) setError("");
       })
       .catch((e) => {
         if (alive)
-          setError(e.message === "UNCONFIGURED" ? "Private cloud accounts are not connected in this deployment yet. The isolated demo is ready to explore." :
-            "The free server may be waking up. Demo accounts work immediately; retry cloud connection shortly.",
+          setError(
+            e.message === "UNCONFIGURED"
+              ? "Private cloud accounts are not connected in this deployment yet. The isolated demo is ready to explore."
+              : "The free server may be waking up. Demo accounts work immediately; retry cloud connection shortly.",
           );
       })
       .finally(() => {
@@ -134,6 +141,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     );
     sessionStorage.removeItem("zubaan-demo-identity");
     setCsrfToken(result.csrfToken);
+    localStorage.setItem("zubaan-private-session", "1");
     setUser(result.user);
   }
   async function signup(
@@ -149,6 +157,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     );
     sessionStorage.removeItem("zubaan-demo-identity");
     setCsrfToken(result.csrfToken);
+    localStorage.setItem("zubaan-private-session", "1");
     setUser(result.user);
     return "Your account is ready.";
   }
@@ -156,6 +165,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     if (user && !user.isDemo) {
       await api("/api/auth/logout", {});
       localStorage.removeItem(`zubaan-v2:${user.id}`);
+      localStorage.removeItem("zubaan-private-session");
     }
     sessionStorage.removeItem("zubaan-demo-identity");
     setCsrfToken("");

@@ -89,14 +89,12 @@ describe("AI proposals stay inside the confirmation boundary", () => {
   });
   it("uses one bounded provider request and parses only the message content", async () => {
     vi.stubEnv("GROQ_API_KEY", "test-only");
-    const fetch = vi
-      .fn()
-      .mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          choices: [{ message: { content: JSON.stringify(plan) } }],
-        }),
-      });
+    const fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: JSON.stringify(plan) } }],
+      }),
+    });
     vi.stubGlobal("fetch", fetch);
     expect(await jsonCompletion("system rules", { text: "fictional" })).toEqual(
       plan,
@@ -112,15 +110,41 @@ describe("AI proposals stay inside the confirmation boundary", () => {
     vi.stubEnv("GROQ_API_KEY", "test-only");
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue({
-          ok: false,
-          text: async () => "private provider diagnostic",
-        }),
+      vi.fn().mockResolvedValue({
+        ok: false,
+        text: async () => "private provider diagnostic",
+      }),
     );
     await expect(jsonCompletion("rules", {})).rejects.toThrow(
       "provider unavailable",
     );
+  });
+});
+
+describe("public demo AI scope", () => {
+  it("never creates a private account identity", async () => {
+    const { demoAiIdentity } = await import("../server/demo-ai");
+    const res = { locals: {} };
+    const next = vi.fn();
+    expect(demoAiIdentity({ get: () => "1" } as any, res as any, next)).toBe(
+      true,
+    );
+    expect(res.locals).toEqual({ demoAi: true });
+    expect(next).toHaveBeenCalledOnce();
+    expect(
+      demoAiIdentity(
+        { get: () => undefined } as any,
+        { locals: {} } as any,
+        next,
+      ),
+    ).toBe(false);
+  });
+  it("caps the total shared allowance before a provider call", async () => {
+    const { demoAiBudget } = await import("../server/demo-ai");
+    const next = vi.fn();
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    for (let n = 0; n < 121; n++) demoAiBudget({} as any, res as any, next);
+    expect(next).toHaveBeenCalledTimes(120);
+    expect(res.status).toHaveBeenCalledWith(429);
   });
 });

@@ -4,7 +4,7 @@
 
 React/TypeScript PWA, Express API and PostgreSQL. Warm ivory, forest green and saffron; self-hosted Fraunces and DM Sans. See [upgrade review](docs/UPGRADE-REVIEW.md) for priorities and hackathon deliverables.
 
-Live demo: https://zubaan-nilay.vercel.app
+Live demo: https://zubaan-voice.vercel.app
 
 The frontend and private-account API are live. Signup/login, independent approvals and persistent PostgreSQL records have been verified through the Vercel frontend. API: https://zubaan-api-nilay.onrender.com. Public source: https://github.com/nilaysrivastava/zubaan.
 
@@ -14,7 +14,7 @@ After sign-in, Zubaan opens a focused voice workspace. Tap the microphone once t
 
 Explore records keeps the complete original interface available, with Back to voice for returning. Typed requests, buttons and Wispr Flow use the same task controller. Public demo cards now enter with one click. See [the voice experience design and boundaries](docs/VOICE-EXPERIENCE.md).
 
-This is a task-focused conversational controller, not an unrestricted general-purpose AI. Browser speech support and installed voices vary; real microphone accuracy still needs device testing. This conversation transcribes requests without saving original voice clips. Original audio recording remains available in the records interface. Passwords stay in the secure sign-in form. Private accounts can opt into Groq-hosted GPT-OSS 120B understanding and Whisper Large V3 transcription, using one server-side key on the provider Free plan. Device speech synthesis handles playback. See [AI integration](docs/AI-INTEGRATION.md).
+This is a task-focused conversational controller, not an unrestricted general-purpose AI. Browser speech support and installed voices vary; real microphone accuracy still needs device testing. This conversation transcribes requests without saving original voice clips. Original audio recording remains available in the records interface. Passwords stay in the secure sign-in form. Private accounts and the limited public demo can opt into Groq-hosted GPT-OSS 120B understanding and Whisper Large V3 transcription, using one server-side key on the provider Free plan. Device speech synthesis handles playback. See [AI integration](docs/AI-INTEGRATION.md).
 
 ## Try the demo
 
@@ -87,7 +87,7 @@ No daily prorating, statutory payroll compliance, biometric verification, real m
 
 ## Validation and submission
 
-`npm run check`: **107 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite. A separate live PostgreSQL check passed signup/session cookies, private data isolation, invitations, independent sealing, confirmed and disputed logs, server-calculated 5800 payday, exports, public receipts and logout through the Vercel proxy. The PostgreSQL JSONB key-order regression is covered by a dedicated test.
+`npm run check`: **115 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite. A separate live PostgreSQL check passed signup/session cookies, private data isolation, invitations, independent sealing, confirmed and disputed logs, server-calculated 5800 payday, exports, public receipts and logout through the Vercel proxy. The PostgreSQL JSONB key-order regression is covered by a dedicated test.
 
 [Original product review](docs/PRODUCT-REVIEW.md) describes the earlier prototype; [upgrade review](docs/UPGRADE-REVIEW.md) supersedes its authentication/storage limitations. [Demo script](docs/DEMO.md) and [design system](design-system/zubaan/MASTER.md) are included.
 

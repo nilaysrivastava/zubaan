@@ -136,10 +136,13 @@ export default function AuthScreen() {
           <div className="auth-tabs" role="tablist" aria-label="Account action">
             <button
               role="tab"
+              disabled={busy}
               aria-selected={mode === "login"}
               className={mode === "login" ? "active" : ""}
               onClick={() => {
                 setMode("login");
+                setPassword("");
+                setVisible(false);
                 setError("");
                 setMessage("");
               }}
@@ -148,10 +151,13 @@ export default function AuthScreen() {
             </button>
             <button
               role="tab"
+              disabled={busy}
               aria-selected={mode === "signup"}
               className={mode === "signup" ? "active" : ""}
               onClick={() => {
                 setMode("signup");
+                setPassword("");
+                setVisible(false);
                 setError("");
                 setMessage("");
               }}
@@ -206,6 +212,7 @@ export default function AuthScreen() {
                   }
                   value={password}
                   minLength={mode === "signup" ? 12 : 1}
+                  maxLength={128}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={
                     mode === "signup"
@@ -297,6 +304,7 @@ export default function AuthScreen() {
                   </span>
                 </div>
                 <button
+                  disabled={busy}
                   aria-label={`Use ${a.name}'s demo account`}
                   className="btn secondary"
                   onClick={() => {

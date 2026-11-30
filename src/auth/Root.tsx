@@ -16,6 +16,16 @@ function Router() {
   }, [auth.user?.id]);
   const shared = new URLSearchParams(location.search).has("receipt");
   if (shared) return <App />;
+  if (
+    !auth.user &&
+    auth.loading &&
+    localStorage.getItem("zubaan-private-session") === "1"
+  )
+    return (
+      <div className="records-loading" role="status" aria-busy="true">
+        Opening your space…
+      </div>
+    );
   if (!auth.user) return <AuthScreen />;
   sessionStorage.setItem("zubaan-storage-scope", auth.user.id);
   if (mode === "voice")

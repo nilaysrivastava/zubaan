@@ -355,6 +355,26 @@ describe("accounts, sessions and private records", () => {
     ).toBe(403);
     expect((await call("/api/stt", {}, worker)).r.status).toBe(400);
   });
+  it("allows bounded demo AI configuration without granting private data access", async () => {
+    const config = await fetch(base + "/api/ai/config", {
+      headers: { "X-Zubaan-Demo": "1" },
+    });
+    expect(config.status).toBe(200);
+    expect(await config.json()).toMatchObject({
+      understanding: false,
+      speech: false,
+    });
+    const denied = await fetch(base + "/api/cloud", {
+      headers: { "X-Zubaan-Demo": "1", Cookie: employer.cookie },
+    });
+    expect(denied.status).toBe(401);
+    const unconsented = await fetch(base + "/api/ai/understand", {
+      method: "POST",
+      headers: { "X-Zubaan-Demo": "1", "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "a day off" }),
+    });
+    expect(unconsented.status).toBe(400);
+  });
   it("invalidates server-side sessions at logout", async () => {
     expect((await call("/api/auth/logout", {}, worker)).r.status).toBe(200);
     expect((await call("/api/cloud", undefined, worker)).r.status).toBe(401);

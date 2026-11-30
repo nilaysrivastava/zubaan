@@ -5609,12 +5609,33 @@ details > p {
 /* Keep the opt-in control compact alongside the label on narrow screens. */
 .agent-ai-consent label,
 label.agent-ai-consent {
-  display:flex;
-  flex-direction:row;
-  align-items:center;
-  gap:12px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
 }
 .agent-ai-consent p {
-  display:block;
-  text-align:left;
+  display: block;
+  text-align: left;
+}
+.voice-turn-controls {
+  text-align: center;
+  margin: 0 auto 20px;
+  max-width: 440px;
+}
+.voice-turn-controls p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.voice-provider-choice {
+  text-align: left;
+  margin-top: 24px;
+}
+.voice-provider-choice h2 {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+.voice-provider-choice .btn {
+  margin: 12px 8px 4px 0;
 }

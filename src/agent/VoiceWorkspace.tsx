@@ -229,8 +229,9 @@ export default function VoiceWorkspace({
   dialogRef.current = dialog;
   const [aiConfig, setAiConfig] = useState<AiCapabilities | null>(null);
   const [cloudAi, setCloudAi] = useState(false);
+  const [voiceChoice, setVoiceChoice] = useState(false);
+  const [voiceConnecting, setVoiceConnecting] = useState(false);
   useEffect(() => {
-    if (demo) return;
     let alive = true;
     api<AiCapabilities>("/api/ai/config")
       .then((v) => {
@@ -246,6 +247,14 @@ export default function VoiceWorkspace({
     (s) => handler.current(s),
     cloudAi && Boolean(aiConfig?.speech),
   );
+  useEffect(() => {
+    if (
+      speech.notice.startsWith("Browser speech could not connect") &&
+      aiConfig?.speech &&
+      !cloudAi
+    )
+      setVoiceChoice(true);
+  }, [speech.notice, aiConfig?.speech, cloudAi]);
   const c = copy[language];
   const tr = (en: string, hi: string, kn: string) =>
     language === "hi-IN" ? hi : language === "kn-IN" ? kn : en;
@@ -1318,12 +1327,13 @@ export default function VoiceWorkspace({
         }
         let extracted = extractConservative(words).terms;
         try {
-          const result = demo
-            ? { terms: extracted }
-            : await api<{ terms: typeof extracted }>("/api/extract", {
-                text: words,
-                aiConsent: cloudAi,
-              });
+          const result =
+            demo && !cloudAi
+              ? { terms: extracted }
+              : await api<{ terms: typeof extracted }>("/api/extract", {
+                  text: words,
+                  aiConsent: cloudAi,
+                });
           if (result.terms) extracted = result.terms;
         } catch {
           /* keyless fallback remains available */
@@ -1652,18 +1662,46 @@ export default function VoiceWorkspace({
             <span className="orb-ring ring-b" aria-hidden />
             <button
               className="voice-orb"
-              disabled={busy}
+              disabled={busy || voiceConnecting}
               onClick={() => {
-                if (speech.enabled) speech.stop();
-                else {
-                  speech.start();
-                  if (!speech.supported) setTyping(true);
+                if (speech.enabled) {
+                  speech.stop();
+                  return;
                 }
+                if (cloudAi && aiConfig?.speech) {
+                  speech.start("cloud");
+                  return;
+                }
+                if (aiConfig) {
+                  if (aiConfig.speech) setVoiceChoice(true);
+                  else {
+                    speech.start("browser");
+                    if (!speech.supported) setTyping(true);
+                  }
+                  return;
+                }
+                setVoiceConnecting(true);
+                api<AiCapabilities>("/api/ai/config")
+                  .then((caps) => {
+                    setAiConfig(caps);
+                    if (caps.speech) setVoiceChoice(true);
+                    else {
+                      speech.start("browser");
+                      if (!speech.supported) setTyping(true);
+                    }
+                  })
+                  .catch(() => {
+                    setNotice(
+                      "The voice server may be waking up. Tap the microphone to retry, or type your request now.",
+                    );
+                    setTyping(true);
+                  })
+                  .finally(() => setVoiceConnecting(false));
               }}
               aria-label={speech.enabled ? c.stop : c.speak}
               aria-pressed={speech.enabled}
             >
-              {busy ? (
+              {busy || voiceConnecting ? (
                 <Loader2 className="spin" size={40} aria-hidden />
               ) : speech.enabled ? (
                 <Square size={31} aria-hidden />
@@ -1673,17 +1711,78 @@ export default function VoiceWorkspace({
               <span className="orb-glint" aria-hidden />
             </button>
             <div className="presence-caption" role="status">
-              {busy
-                ? c.thinking
-                : speech.phase === "listening"
-                  ? c.listening
-                  : speech.phase === "speaking"
-                    ? c.speaking
-                    : speech.enabled
-                      ? "Ready for your next answer"
-                      : c.speak}
+              {voiceConnecting
+                ? "Connecting voice service…"
+                : busy
+                  ? c.thinking
+                  : speech.phase === "starting"
+                    ? "Opening microphone…"
+                    : speech.phase === "thinking"
+                      ? "Transcribing your words…"
+                      : speech.phase === "listening"
+                        ? c.listening
+                        : speech.phase === "speaking"
+                          ? c.speaking
+                          : speech.enabled
+                            ? "Ready for your next answer"
+                            : c.speak}
             </div>
           </div>
+          {speech.phase === "listening" && (
+            <div className="voice-turn-controls">
+              <p>Speak now. Pause when finished, or send this turn below.</p>
+              <button className="btn secondary" onClick={speech.finish}>
+                I’ve finished speaking
+              </button>
+            </div>
+          )}
+          {voiceChoice && (
+            <section
+              className="agent-ai-consent voice-provider-choice"
+              aria-label="Choose speech service"
+            >
+              <h2>Use clearer speech recognition?</h2>
+              <p>
+                Groq transcribes this turn’s audio and interprets your requests.
+                This conversation does not store original clips.{" "}
+                {demo
+                  ? "This is a shared, limited demo allowance; records stay fictional and local."
+                  : "Your partner still gives their own approvals."}
+              </p>
+              <button
+                className="btn primary"
+                onClick={() => {
+                  setVoiceChoice(false);
+                  setCloudAi(true);
+                  speech.start("cloud");
+                }}
+              >
+                Use Groq voice
+              </button>
+              <button
+                className="btn secondary"
+                onClick={() => {
+                  setVoiceChoice(false);
+                  setCloudAi(false);
+                  speech.start("browser");
+                }}
+              >
+                Try browser speech
+              </button>
+              <button
+                className="text-button"
+                onClick={() => {
+                  setVoiceChoice(false);
+                  setTyping(true);
+                }}
+              >
+                Use text instead
+              </button>
+              <p>
+                Built-in browser speech may not connect in embedded browsers.
+              </p>
+            </section>
+          )}
           {(heard || speech.interim) && (
             <p className="heard-line">
               <span>{speech.interim ? c.listening : c.heard}</span> “
@@ -1941,7 +2040,7 @@ export default function VoiceWorkspace({
         </section>
       </main>
       <footer className="voice-footer">
-        {!demo && aiConfig && (aiConfig.understanding || aiConfig.speech) && (
+        {aiConfig && (aiConfig.understanding || aiConfig.speech) && (
           <div className="agent-ai-consent">
             <label>
               <input
@@ -1954,6 +2053,11 @@ export default function VoiceWorkspace({
               />
               Use smarter cloud voice · {aiConfig.provider}
             </label>
+            {demo && (
+              <p>
+                Shared demo AI allowance. Fictional records stay on this device.
+              </p>
+            )}
             <p>
               {cloudAi
                 ? "On for this session. Requests go to AI for interpretation; changes still need your confirmation."

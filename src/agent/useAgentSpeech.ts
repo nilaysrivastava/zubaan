@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Lang } from "../lib/types";
 import { apiFetch } from "../lib/http";
-export type SpeechPhase = "idle" | "listening" | "thinking" | "speaking";
+export type SpeechPhase =
+  "idle" | "starting" | "listening" | "thinking" | "speaking";
 export function recognitionText(
   results: ArrayLike<{
     isFinal: boolean;
@@ -33,7 +34,8 @@ export default function useAgentSpeech(
     deadline = useRef<ReturnType<typeof setTimeout> | null>(null),
     callback = useRef(onWords),
     lang = useRef(language),
-    cloudRef = useRef(cloud);
+    cloudRef = useRef(cloud),
+    sessionAudio = useRef<AudioContext | null>(null);
   cloudRef.current = cloud;
   callback.current = onWords;
   lang.current = language;
@@ -51,6 +53,9 @@ export default function useAgentSpeech(
     generation.current++;
     recognizer.current?.abort();
     recognizer.current = null;
+    if (sessionAudio.current && sessionAudio.current.state !== "closed")
+      void sessionAudio.current.close().catch(() => {});
+    sessionAudio.current = null;
     if (deadline.current) clearTimeout(deadline.current);
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     if (alive.current) {
@@ -61,19 +66,20 @@ export default function useAgentSpeech(
   }, []);
   const listen = useCallback(() => {
     if (!alive.current || !engaged.current) return;
+    setPhase("starting");
     if (cloudRef.current) {
       const turn = ++generation.current;
       const controller = new AbortController();
       let media: MediaStream | null = null,
         recorder: MediaRecorder | null = null,
-        audio: AudioContext | null = null;
+        audio: AudioContext | null = null,
+        source: MediaStreamAudioSourceNode | null = null;
       let interval: ReturnType<typeof setInterval> | null = null;
       const release = () => {
         if (interval) clearInterval(interval);
         interval = null;
         media?.getTracks().forEach((t) => t.stop());
-        if (audio && audio.state !== "closed")
-          void audio.close().catch(() => {});
+        source?.disconnect();
       };
       recognizer.current = {
         abort: () => {
@@ -105,6 +111,9 @@ export default function useAgentSpeech(
             mime ? { mimeType: mime } : undefined,
           );
           const chunks: BlobPart[] = [];
+          recognizer.current.finish = () => {
+            if (recorder?.state === "recording") recorder.stop();
+          };
           recorder.ondataavailable = (e) => {
             if (e.data.size) chunks.push(e.data);
           };
@@ -158,7 +167,8 @@ export default function useAgentSpeech(
               setNotice("Recording stopped. Please try again or type.");
             }
           };
-          audio = new AudioContext();
+          audio = sessionAudio.current;
+          if (!audio) throw Error("Audio session unavailable");
           await audio.resume();
           if (turn !== generation.current) {
             release();
@@ -166,7 +176,8 @@ export default function useAgentSpeech(
           }
           const analyser = audio.createAnalyser();
           analyser.fftSize = 1024;
-          audio.createMediaStreamSource(media).connect(analyser);
+          source = audio.createMediaStreamSource(media);
+          source.connect(analyser);
           const samples = new Float32Array(analyser.fftSize);
           let voiced = 0,
             lastVoice = Date.now(),
@@ -183,15 +194,16 @@ export default function useAgentSpeech(
             const rms = Math.sqrt(
               samples.reduce((n, v) => n + v * v, 0) / samples.length,
             );
-            if (rms > 0.018) {
+            if (rms > 0.012) {
               voiced += 100;
               lastVoice = Date.now();
             }
-            if (voiced >= 200 && Date.now() - lastVoice > 1400) {
+            if (voiced >= 400 && Date.now() - lastVoice > 2200) {
               if (recorder?.state === "recording") recorder.stop();
-            } else if (!voiced && Date.now() - started > 7000) {
-              stop();
-              setNotice("I did not hear speech. Tap again when ready.");
+            } else if (!voiced && Date.now() - started > 10000) {
+              setNotice(
+                "The microphone is open. Speak when ready, or press ‘I’ve finished speaking’ to send this turn. Turns end after 29 seconds.",
+              );
             }
           }, 100);
           deadline.current = setTimeout(() => {
@@ -256,12 +268,12 @@ export default function useAgentSpeech(
           ? "Microphone permission was not available. Use the text box, or allow the microphone and try again."
           : event.error === "no-speech"
             ? "I did not hear clear words. Tap the microphone when you are ready."
-            : "Speech recognition could not connect. Try again, or type your request.",
+            : "Browser speech could not connect. Use Groq voice instead, or type your request.",
       );
     };
     sr.onend = () => {
-      if (deadline.current) clearTimeout(deadline.current);
       if (turn !== generation.current || !alive.current || failed) return;
+      if (deadline.current) clearTimeout(deadline.current);
       recognizer.current = null;
       if (words) {
         setPhase("thinking");
@@ -284,13 +296,37 @@ export default function useAgentSpeech(
       setNotice("Tap the microphone to reconnect, or type your request.");
     }
   }, [stop]);
-  const start = useCallback(() => {
-    if ("speechSynthesis" in window) speechSynthesis.cancel();
-    setNotice("");
-    engaged.current = true;
-    setEnabled(true);
-    listen();
-  }, [listen]);
+  const start = useCallback(
+    (provider?: "cloud" | "browser") => {
+      if (provider) cloudRef.current = provider === "cloud";
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      setNotice("");
+      if (cloudRef.current) {
+        try {
+          // Construct/resume during the user's click, before getUserMedia's asynchronous permission step.
+          if (!sessionAudio.current || sessionAudio.current.state === "closed")
+            sessionAudio.current = new AudioContext();
+          void sessionAudio.current.resume().catch(() => {
+            stop();
+            setNotice("Audio could not start. Tap again or use text.");
+          });
+        } catch {
+          setNotice(
+            "Cloud recording is unavailable in this browser. Use text or another supported device.",
+          );
+          return;
+        }
+      }
+      engaged.current = true;
+      setEnabled(true);
+      listen();
+    },
+    [listen, stop],
+  );
+  const finish = useCallback(() => {
+    if (recognizer.current?.finish) recognizer.current.finish();
+    else recognizer.current?.stop?.();
+  }, []);
   const respond = useCallback(
     (text: string) => {
       if (!engaged.current || !alive.current) return;
@@ -351,6 +387,16 @@ export default function useAgentSpeech(
   }, [stop]);
   useEffect(() => {
     stop();
-  }, [language, cloud, stop]);
-  return { phase, enabled, interim, notice, supported, start, stop, respond };
+  }, [language, stop]);
+  return {
+    phase,
+    enabled,
+    interim,
+    notice,
+    supported,
+    start,
+    stop,
+    finish,
+    respond,
+  };
 }
