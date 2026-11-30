@@ -16,14 +16,14 @@ Paper contracts don't fix this. Many workers can't read them, the two people oft
 
 1. **Each person speaks the deal in their own language.** Kamla speaks Kannada and Mrs Sharma speaks Hindi. Zubaan pulls out each term: pay, hours, days off, paid leaves, deduction, extra-work rate, payday.
 2. **Each term is read back to each person separately,** and each one approves it on their own. If they disagree (Kamla heard 4 leaves, Mrs Sharma said 2), Zubaan shows the difference so they can settle it, for example on 3. Nobody can approve for the other person; the server rejects forged approvals.
-3. **Daily life is logged by voice.** *“Kal nahi aaungi”*, *“2 hazaar advance chahiye”*, *“extra kaam kiya”*. The other person confirms or disputes each entry.
-4. **Payday is explained, rupee by rupee.** Code, not the AI, calculates pay from the agreed terms. Disputed days are left out and clearly marked, never assumed. The employer can open their own UPI app with the amount filled in; Zubaan never touches the money.
+3. **Daily life is logged by voice.** *“Kal nahi aaungi”*, *“2 hazaar advance chahiye”*, *“extra kaam kiya”*. The other person confirms or disputes each entry, and a dispute keeps both people's own words side by side. With no connection, a day off or advance waits on the phone and is sent when it's back online.
+4. **Payday is explained, rupee by rupee.** Code, not the AI, calculates pay from the agreed terms. Disputed days are left out and clearly marked, never assumed. The employer can open their own UPI app with the amount filled in; Zubaan never touches the money. Zubaan reminds both people near payday, and either can add a monthly payday reminder to their phone calendar.
 5. **Invitations go out on WhatsApp,** where workers and households already talk.
 
 ### Why it's different
 - **Two voices, equal say.** Each person consents, speaks and approves separately, on their own account.
 - **The AI never decides.** It only interprets requests. It can't approve, calculate money, or save anything without a spoken “yes” after a read-back.
-- **Built for how India speaks.** Hindi, Kannada and English, typed or spoken, in native script *or* romanized Hinglish. Replies follow the language you used.
+- **Built for how India speaks.** Hindi, Kannada, Tamil, Telugu and English, typed or spoken, in native script *or* romanized Hinglish. Replies follow the language you used.
 - **Nothing is hidden.** Every change creates a new sealed version, and both people re-approve it.
 
 ## How it works
@@ -80,7 +80,7 @@ docker compose up --build
 
 Without keys, everything works except cloud speech and AI understanding: typed or browser-speech requests go through the rule parser. To enable the smarter voice, set `GROQ_API_KEY` (server-only, never `VITE_*`). See [.env.example](.env.example) for all options and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for hosting.
 
-`npm run eval` scores request understanding on [60 sample requests](eval/utterances.json) in Hinglish, Hindi, Kannada and English (the rule parser currently gets all 60; `npm run eval -- --ai` scores the cloud model). The set was written by us, not recorded from real users, so treat it as a regression check rather than a field accuracy figure.
+`npm run eval` scores request understanding on [72 sample requests](eval/utterances.json) in Hinglish, Hindi, Kannada, Tamil, Telugu and English (the rule parser currently gets all 72; `npm run eval -- --ai` scores the cloud model). The set was written by us, not recorded from real users, so treat it as a regression check rather than a field accuracy figure.
 
 `npm run check` runs the tests (Vitest), the TypeScript check and the production build. The tests cover pay rules, mismatched terms, sealed versions, account and session security, CSRF, data isolation between accounts, forged approvals, AI output validation and Hinglish/Kannada understanding.
 
@@ -101,6 +101,6 @@ More detail: [AI integration](docs/AI-INTEGRATION.md) · [Voice experience](docs
 
 - WhatsApp voice notes in and out, not just invitations
 - Phone number + OTP sign-in
-- Tamil, Telugu, Bengali and Odia
-- Payday reminders and voice-confirmed receipt
-- A gentle check against the state's minimum wage for domestic work
+- Bengali and Odia
+- Voice-confirmed receipt of payment
+- A gentle check against the state's minimum wage for domestic work, once official rates are confirmed

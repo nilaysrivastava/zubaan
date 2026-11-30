@@ -126,7 +126,8 @@ export default function AuthScreen() {
             </span>
             <h2 id="demo-first-title">
               Just speak. <span lang="hi">हिन्दी</span>,{" "}
-              <span lang="kn">ಕನ್ನಡ</span> or English.
+              <span lang="kn">ಕನ್ನಡ</span>, <span lang="ta">தமிழ்</span>,{" "}
+              <span lang="te">తెలుగు</span> or English.
             </h2>
             <p>
               Pick a side of a fictional household agreement and talk to

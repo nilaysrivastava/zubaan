@@ -86,6 +86,7 @@ function Router() {
         <div className="connected-records">
           <WorkspaceHeader
             active="records"
+            lang={auth.user?.language}
             busy={switching}
             onTalk={() => void talk()}
             onRecords={() => {}}

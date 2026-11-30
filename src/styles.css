@@ -6525,3 +6525,32 @@ label.agent-ai-consent {
   color: var(--muted);
   margin: 12px 0 0;
 }
+
+/* Disputed day: each person's words side by side. */
+.both-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 8px 0;
+}
+.both-sides > div {
+  background: #fbf3e6;
+  border: 1px solid #ecd9b8;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.both-sides small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amber);
+}
+.both-sides p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+@media (max-width: 560px) {
+  .both-sides {
+    grid-template-columns: 1fr;
+  }
+}

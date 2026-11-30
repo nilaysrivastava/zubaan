@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { invitationMessage, whatsappShareUrl } from "../lib/share";
 import UpiPay from "./UpiPay";
+import PaydayReminder from "./PaydayReminder";
+import BothSides from "./BothSides";
 import {
   AudioLines,
   Plus,
@@ -823,11 +825,23 @@ export default function CloudWorkspace({
                           {e.status}
                         </span>
                       </strong>
-                      <p>{e.note}</p>
+                      {e.status === "disputed" ? (
+                        <BothSides
+                          entry={e}
+                          names={{
+                            worker: p.people.worker.name,
+                            employer: p.people.employer.name,
+                          }}
+                        />
+                      ) : (
+                        <p>{e.note}</p>
+                      )}
                       <small>
                         {e.date} · {p.people[e.createdBy].name}
                       </small>
-                      {e.response && <p>{e.response}</p>}
+                      {e.response && e.status !== "disputed" && (
+                        <p>{e.response}</p>
+                      )}
                     </div>
                     {e.status === "pending" && e.createdBy !== actor && (
                       <div className="entry-actions">
@@ -936,6 +950,15 @@ export default function CloudWorkspace({
                         text={`Monthly pay ${pay.base}. Leave deduction ${pay.deduction}. Extra work ${pay.bonus}. Advances ${pay.advances}. Amount due ${pay.due}. ${pay.excluded.length} unresolved entries are excluded.`}
                         label="Hear the calculation"
                       />
+                      {typeof version?.terms.pay_date === "number" && (
+                        <PaydayReminder
+                          payDate={version.terms.pay_date}
+                          worker={p.people.worker.name}
+                          employer={p.people.employer.name}
+                          uid={active!.id}
+                          today={new Date().toISOString().slice(0, 10)}
+                        />
+                      )}
                     </section>
                     <aside>
                       {actor === "employer" &&
