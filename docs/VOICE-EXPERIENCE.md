@@ -1,5 +1,7 @@
 # Zubaan: a conversation as the interface
 
+The [AI integration](AI-INTEGRATION.md) adds opt-in Groq understanding/transcription to this original keyless design. Its provider and validation notes supersede the earlier browser-only description below.
+
 ## Product decisions
 
 The worker should not have to translate a need into menu names, forms and tabs. “I am not coming tomorrow” is a task; a dashboard of leave counters is not the task. The employer should hear only what needs their answer. Both should be able to inspect the underlying record whenever they want.

@@ -23,6 +23,7 @@ beforeAll(async () => {
         COOKIE_SECURE: "false",
         SARVAM_API_KEY: "",
         LLM_API_KEY: "",
+        GROQ_API_KEY: "",
       },
       stdio: "pipe",
     },

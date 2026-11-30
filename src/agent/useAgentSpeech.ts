@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Lang } from "../lib/types";
+import { apiFetch } from "../lib/http";
 export type SpeechPhase = "idle" | "listening" | "thinking" | "speaking";
 export function recognitionText(
   results: ArrayLike<{
@@ -19,6 +20,7 @@ export function recognitionText(
 export default function useAgentSpeech(
   language: Lang,
   onWords: (words: string) => void,
+  cloud = false,
 ) {
   const [phase, setPhase] = useState<SpeechPhase>("idle"),
     [enabled, setEnabled] = useState(false),
@@ -30,12 +32,17 @@ export default function useAgentSpeech(
     recognizer = useRef<any>(null),
     deadline = useRef<ReturnType<typeof setTimeout> | null>(null),
     callback = useRef(onWords),
-    lang = useRef(language);
+    lang = useRef(language),
+    cloudRef = useRef(cloud);
+  cloudRef.current = cloud;
   callback.current = onWords;
   lang.current = language;
   const supported =
     typeof window !== "undefined" &&
     Boolean(
+      (cloud &&
+        typeof navigator.mediaDevices?.getUserMedia === "function" &&
+        typeof window.MediaRecorder === "function") ||
       (window as any).SpeechRecognition ||
       (window as any).webkitSpeechRecognition,
     );
@@ -54,6 +61,156 @@ export default function useAgentSpeech(
   }, []);
   const listen = useCallback(() => {
     if (!alive.current || !engaged.current) return;
+    if (cloudRef.current) {
+      const turn = ++generation.current;
+      const controller = new AbortController();
+      let media: MediaStream | null = null,
+        recorder: MediaRecorder | null = null,
+        audio: AudioContext | null = null;
+      let interval: ReturnType<typeof setInterval> | null = null;
+      const release = () => {
+        if (interval) clearInterval(interval);
+        interval = null;
+        media?.getTracks().forEach((t) => t.stop());
+        if (audio && audio.state !== "closed")
+          void audio.close().catch(() => {});
+      };
+      recognizer.current = {
+        abort: () => {
+          controller.abort();
+          if (recorder?.state === "recording") recorder.stop();
+          release();
+        },
+      };
+      void (async () => {
+        try {
+          media = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          });
+          if (turn !== generation.current || !engaged.current) {
+            release();
+            return;
+          }
+          const mime = [
+            "audio/webm;codecs=opus",
+            "audio/mp4",
+            "audio/ogg",
+          ].find((m) => MediaRecorder.isTypeSupported(m));
+          recorder = new MediaRecorder(
+            media,
+            mime ? { mimeType: mime } : undefined,
+          );
+          const chunks: BlobPart[] = [];
+          recorder.ondataavailable = (e) => {
+            if (e.data.size) chunks.push(e.data);
+          };
+          recorder.onstop = async () => {
+            release();
+            if (
+              turn !== generation.current ||
+              !alive.current ||
+              controller.signal.aborted
+            )
+              return;
+            if (deadline.current) clearTimeout(deadline.current);
+            setPhase("thinking");
+            setInterim("");
+            try {
+              const blob = new Blob(chunks, { type: recorder!.mimeType });
+              const form = new FormData();
+              form.append("file", blob, "turn.webm");
+              form.append("language", lang.current);
+              form.append("aiConsent", "true");
+              const timeout = setTimeout(() => controller.abort(), 20000);
+              let response: Response;
+              try {
+                response = await apiFetch("/api/stt", {
+                  method: "POST",
+                  body: form,
+                  signal: controller.signal,
+                });
+              } finally {
+                clearTimeout(timeout);
+              }
+              const result = await response.json();
+              if (!response.ok)
+                throw Error(result.error || "Speech service unavailable.");
+              if (turn !== generation.current || !alive.current) return;
+              if (!result.transcript?.trim())
+                throw Error("No clear speech detected.");
+              recognizer.current = null;
+              callback.current(result.transcript.trim());
+            } catch (e) {
+              if (turn !== generation.current || !alive.current) return;
+              stop();
+              setNotice(
+                `${(e as Error).message} Try again, turn cloud voice off, or type your request.`,
+              );
+            }
+          };
+          recorder.onerror = () => {
+            if (turn === generation.current) {
+              stop();
+              setNotice("Recording stopped. Please try again or type.");
+            }
+          };
+          audio = new AudioContext();
+          await audio.resume();
+          if (turn !== generation.current) {
+            release();
+            return;
+          }
+          const analyser = audio.createAnalyser();
+          analyser.fftSize = 1024;
+          audio.createMediaStreamSource(media).connect(analyser);
+          const samples = new Float32Array(analyser.fftSize);
+          let voiced = 0,
+            lastVoice = Date.now(),
+            started = Date.now();
+          recorder.start();
+          setPhase("listening");
+          setInterim("");
+          interval = setInterval(() => {
+            if (turn !== generation.current) {
+              release();
+              return;
+            }
+            analyser.getFloatTimeDomainData(samples);
+            const rms = Math.sqrt(
+              samples.reduce((n, v) => n + v * v, 0) / samples.length,
+            );
+            if (rms > 0.018) {
+              voiced += 100;
+              lastVoice = Date.now();
+            }
+            if (voiced >= 200 && Date.now() - lastVoice > 1400) {
+              if (recorder?.state === "recording") recorder.stop();
+            } else if (!voiced && Date.now() - started > 7000) {
+              stop();
+              setNotice("I did not hear speech. Tap again when ready.");
+            }
+          }, 100);
+          deadline.current = setTimeout(() => {
+            if (turn === generation.current && recorder?.state === "recording")
+              recorder.stop();
+          }, 29000);
+        } catch (e) {
+          release();
+          if (turn !== generation.current || !alive.current) return;
+          stop();
+          setNotice(
+            (e as Error).name === "NotAllowedError"
+              ? "Microphone permission was not available. Allow it when ready, or type."
+              : "Microphone capture is unavailable. Turn cloud voice off or type your request.",
+          );
+        }
+      })();
+      return;
+    }
     const SR =
       (window as any).SpeechRecognition ||
       (window as any).webkitSpeechRecognition;
@@ -194,6 +351,6 @@ export default function useAgentSpeech(
   }, [stop]);
   useEffect(() => {
     stop();
-  }, [language, stop]);
+  }, [language, cloud, stop]);
   return { phase, enabled, interim, notice, supported, start, stop, respond };
 }

@@ -91,7 +91,9 @@ export default function VoiceInput({
     [error, setError] = useState(""),
     [manual, setManual] = useState(false),
     [seconds, setSeconds] = useState(0),
-    [mode, setMode] = useState("Checking speech…");
+    [mode, setMode] = useState("Checking speech…"),
+    [cloudAvailable, setCloudAvailable] = useState(false),
+    [cloudConsent, setCloudConsent] = useState(false);
   const recording = useRef<MediaRecorder | null>(null),
     stream = useRef<MediaStream | null>(null),
     recognition = useRef<any>(null),
@@ -105,22 +107,13 @@ export default function VoiceInput({
   onTextRef.current = onText;
   useEffect(() => {
     alive.current = true;
-    apiFetch("/api/health")
-      .then((r) => r.json())
+    apiFetch("/api/ai/config")
+      .then((r) => (r.ok ? r.json() : null))
       .then((s) => {
-        if (alive.current) {
-          cloud.current = s.sarvam;
-          setMode(
-            s.sarvam
-              ? "Sarvam speech"
-              : "SpeechRecognition" in window ||
-                  "webkitSpeechRecognition" in window
-                ? "Browser speech"
-                : "Type or Wispr Flow",
-          );
-        }
+        if (alive.current) setCloudAvailable(Boolean(s?.speech));
       })
-      .catch(() => setMode("Browser speech / type"));
+      .catch(() => {});
+    setMode("Browser speech / type");
     return () => {
       alive.current = false;
       recognition.current?.abort();
@@ -149,6 +142,7 @@ export default function VoiceInput({
     if (failures.current >= 2) setManual(true);
   }
   async function start() {
+    cloud.current = cloudConsent && cloudAvailable;
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     setError("");
     setValue("");
@@ -186,6 +180,7 @@ export default function VoiceInput({
               `turn.${rec.mimeType.includes("mp4") ? "mp4" : "webm"}`,
             );
             data.append("language", lang);
+            data.append("aiConsent", "true");
             const r = await apiFetch("/api/stt", {
               method: "POST",
               body: data,
@@ -279,6 +274,22 @@ export default function VoiceInput({
   }
   return (
     <div className="voice-input">
+      {cloudAvailable && (
+        <label className="agent-ai-consent">
+          <input
+            type="checkbox"
+            checked={cloudConsent}
+            disabled={active || busy}
+            onChange={(e) => {
+              setCloudConsent(e.target.checked);
+              setMode(
+                e.target.checked ? "Cloud speech" : "Browser speech / type",
+              );
+            }}
+          />{" "}
+          Use cloud speech · sends this turn’s audio to the configured provider
+        </label>
+      )}
       <div className={`voice-control ${active ? "listening" : ""}`}>
         <button
           className="mic-button"

@@ -49,7 +49,8 @@ export default function PromiseFlow({
     [message, setMessage] = useState(""),
     [custom, setCustom] = useState(""),
     [chosen, setChosen] = useState<TermKey>("monthly_pay"),
-    [sample, setSample] = useState(false);
+    [sample, setSample] = useState(false),
+    [aiConsent, setAiConsent] = useState(false);
   const set = (patch: Partial<Draft>) =>
     onChange({ ...d, ...patch, role: allowedRole ?? patch.role ?? d.role });
   const actor = allowedRole ?? d.role;
@@ -71,7 +72,7 @@ export default function PromiseFlow({
       const r = await apiFetch("/api/extract", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, aiConsent }),
       });
       if (!r.ok) throw Error();
       result = await r.json();
@@ -162,7 +163,9 @@ export default function PromiseFlow({
       else {
         set({ confirmations, role: other, index: 0 });
         if (allowedRole) {
-          setMessage("Your terms are confirmed. Your partner must now review them from their own account. You can close this flow; your progress is saved.");
+          setMessage(
+            "Your terms are confirmed. Your partner must now review them from their own account. You can close this flow; your progress is saved.",
+          );
           return;
         }
       }
@@ -462,6 +465,17 @@ export default function PromiseFlow({
             ))}
           </div>
           <section className="card">
+            {allowedRole && (
+              <label className="agent-ai-consent">
+                <input
+                  type="checkbox"
+                  checked={aiConsent}
+                  onChange={(e) => setAiConsent(e.target.checked)}
+                />{" "}
+                Use AI to extract proposed terms · sends this transcript to the
+                configured provider; both people still review every term
+              </label>
+            )}
             <VoiceInput
               key={d.role}
               lang={lang}
@@ -657,8 +671,20 @@ export default function PromiseFlow({
               <h3>{labels[key]}</h3>
               <details className="notice">
                 <summary>Review the original words</summary>
-                <p>These are the complete speaking turns, not verified quotations for this individual term. Check the proposed value before approving.</p>
-                {roles.map(role => <div key={role}><strong>{d.people[role].name}</strong><blockquote>{d.transcripts[role] || "No transcript recorded. This value may have been entered manually."}</blockquote></div>)}
+                <p>
+                  These are the complete speaking turns, not verified quotations
+                  for this individual term. Check the proposed value before
+                  approving.
+                </p>
+                {roles.map((role) => (
+                  <div key={role}>
+                    <strong>{d.people[role].name}</strong>
+                    <blockquote>
+                      {d.transcripts[role] ||
+                        "No transcript recorded. This value may have been entered manually."}
+                    </blockquote>
+                  </div>
+                ))}
               </details>
               {mismatch ? (
                 <>

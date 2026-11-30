@@ -53,6 +53,7 @@ beforeAll(async () => {
         DATABASE_URL: "",
         SARVAM_API_KEY: "",
         LLM_API_KEY: "",
+        GROQ_API_KEY: "",
         NODE_ENV: "test",
       },
       stdio: "pipe",
@@ -76,7 +77,11 @@ afterAll(async () => {
 });
 describe("accounts, sessions and private records", () => {
   it("does not echo credentials from malformed JSON", async () => {
-    const r = await fetch(base + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"password":"secret-marker" broken' });
+    const r = await fetch(base + "/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: '{"password":"secret-marker" broken',
+    });
     expect(r.status).toBe(400);
     expect(await r.text()).not.toContain("secret-marker");
     expect(r.headers.get("cache-control")).toBe("no-store");
@@ -260,23 +265,95 @@ describe("accounts, sessions and private records", () => {
   });
   it("seals only after two independent authenticated approvals and preserves the shared record", async () => {
     async function save(session: Session, edit: (draft: any) => void) {
-      const draft = structuredClone(row.payload.draft); edit(draft);
-      const result = await call(`/api/cloud/${row.id}/command`, { revision: row.revision, command: { kind: "draft", draft } }, session);
-      expect(result.r.status, JSON.stringify(result.data)).toBe(200); row = result.data;
+      const draft = structuredClone(row.payload.draft);
+      edit(draft);
+      const result = await call(
+        `/api/cloud/${row.id}/command`,
+        { revision: row.revision, command: { kind: "draft", draft } },
+        session,
+      );
+      expect(result.r.status, JSON.stringify(result.data)).toBe(200);
+      row = result.data;
     }
-    await save(employer, d => { d.consents.employer = new Date().toISOString(); });
-    await save(worker, d => { d.terms.monthly_pay = 6000; });
-    await save(worker, d => { d.confirmations.worker.monthly_pay = { value: 6000, at: new Date().toISOString() }; });
-    await save(employer, d => { d.confirmations.employer.monthly_pay = { value: 6000, at: new Date().toISOString() }; });
-    await save(worker, d => { d.final.worker = new Date().toISOString(); });
-    expect((await call(`/api/cloud/${row.id}/command`, { revision: row.revision, command: { kind: "seal" } }, worker)).r.status).toBe(400);
-    await save(employer, d => { d.final.employer = new Date().toISOString(); });
-    const sealed = await call(`/api/cloud/${row.id}/command`, { revision: row.revision, command: { kind: "seal" } }, employer);
-    expect(sealed.r.status).toBe(200); row = sealed.data;
+    await save(employer, (d) => {
+      d.consents.employer = new Date().toISOString();
+    });
+    await save(worker, (d) => {
+      d.terms.monthly_pay = 6000;
+    });
+    await save(worker, (d) => {
+      d.confirmations.worker.monthly_pay = {
+        value: 6000,
+        at: new Date().toISOString(),
+      };
+    });
+    await save(employer, (d) => {
+      d.confirmations.employer.monthly_pay = {
+        value: 6000,
+        at: new Date().toISOString(),
+      };
+    });
+    await save(worker, (d) => {
+      d.final.worker = new Date().toISOString();
+    });
+    expect(
+      (
+        await call(
+          `/api/cloud/${row.id}/command`,
+          { revision: row.revision, command: { kind: "seal" } },
+          worker,
+        )
+      ).r.status,
+    ).toBe(400);
+    await save(employer, (d) => {
+      d.final.employer = new Date().toISOString();
+    });
+    const sealed = await call(
+      `/api/cloud/${row.id}/command`,
+      { revision: row.revision, command: { kind: "seal" } },
+      employer,
+    );
+    expect(sealed.r.status).toBe(200);
+    row = sealed.data;
     expect(row.payload.record.versions[0].terms.monthly_pay).toBe(6000);
-    expect((await call(`/api/cloud/${row.id}`, undefined, worker, "DELETE")).r.status).toBe(404);
-    expect((await call(`/api/cloud/${row.id}/export`, undefined, employer)).data.promise.versions).toHaveLength(1);
-    expect((await call(`/api/cloud/${row.id}/export`, undefined, outsider)).r.status).toBe(403);
+    expect(
+      (await call(`/api/cloud/${row.id}`, undefined, worker, "DELETE")).r
+        .status,
+    ).toBe(404);
+    expect(
+      (await call(`/api/cloud/${row.id}/export`, undefined, employer)).data
+        .promise.versions,
+    ).toHaveLength(1);
+    expect(
+      (await call(`/api/cloud/${row.id}/export`, undefined, outsider)).r.status,
+    ).toBe(403);
+  });
+  it("protects AI endpoints with auth, CSRF and explicit cloud consent", async () => {
+    expect((await call("/api/ai/config")).r.status).toBe(401);
+    expect(
+      (await call("/api/ai/config", undefined, worker)).data,
+    ).toMatchObject({ understanding: false, speech: false });
+    expect((await call("/api/ai/understand", {}, worker)).r.status).toBe(400);
+    expect(
+      (
+        await call(
+          "/api/ai/understand",
+          {
+            text: "tomorrow off",
+            today: "2026-11-30",
+            language: "en-IN",
+            aiConsent: true,
+            context: { kind: "idle", prompt: "What task?" },
+          },
+          worker,
+        )
+      ).r.status,
+    ).toBe(503);
+    expect(
+      (await call("/api/ai/understand", {}, { ...worker, csrf: "wrong" })).r
+        .status,
+    ).toBe(403);
+    expect((await call("/api/stt", {}, worker)).r.status).toBe(400);
   });
   it("invalidates server-side sessions at logout", async () => {
     expect((await call("/api/auth/logout", {}, worker)).r.status).toBe(200);

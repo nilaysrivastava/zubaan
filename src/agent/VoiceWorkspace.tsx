@@ -70,6 +70,8 @@ import {
   type AgentRow,
 } from "./model";
 import useAgentSpeech from "./useAgentSpeech";
+import type { AiCapabilities, AiUnderstanding } from "./ai-types";
+import { aiMayInterpret, proposalIntent } from "./ai-intent";
 
 type Choice = { id: string; label: string };
 type Action =
@@ -225,7 +227,25 @@ export default function VoiceWorkspace({
     handler = useRef<(s: string) => void>(() => {});
   rowsRef.current = rows;
   dialogRef.current = dialog;
-  const speech = useAgentSpeech(language, (s) => handler.current(s));
+  const [aiConfig, setAiConfig] = useState<AiCapabilities | null>(null);
+  const [cloudAi, setCloudAi] = useState(false);
+  useEffect(() => {
+    if (demo) return;
+    let alive = true;
+    api<AiCapabilities>("/api/ai/config")
+      .then((v) => {
+        if (alive) setAiConfig(v);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [demo]);
+  const speech = useAgentSpeech(
+    language,
+    (s) => handler.current(s),
+    cloudAi && Boolean(aiConfig?.speech),
+  );
   const c = copy[language];
   const tr = (en: string, hi: string, kn: string) =>
     language === "hi-IN" ? hi : language === "kn-IN" ? kn : en;
@@ -991,7 +1011,7 @@ export default function VoiceWorkspace({
     );
   }
   async function handleWords(raw: string) {
-    const words = raw.trim();
+    let words = raw.trim();
     if (!words || working.current) return;
     working.current = true;
     setBusy(true);
@@ -1000,9 +1020,43 @@ export default function VoiceWorkspace({
     setNotice("");
     setHistory((h) => [...h, { who: "You", text: words }].slice(-16));
     try {
-      const intent = parseIntent(words, localDate()),
-        state = dialogRef.current,
+      let intent = parseIntent(words, localDate());
+      const state = dialogRef.current,
         answer = agentReply(words);
+      let understood: AiUnderstanding | null = null;
+      if (
+        cloudAi &&
+        aiConfig?.understanding &&
+        aiMayInterpret(state.kind, intent, answer)
+      ) {
+        try {
+          understood = await api<AiUnderstanding>("/api/ai/understand", {
+            text: words,
+            today: localDate(),
+            language,
+            aiConsent: true,
+            context: {
+              kind: state.kind,
+              prompt:
+                state.kind === "date"
+                  ? "Which date?"
+                  : state.kind === "amount"
+                    ? "Which amount?"
+                    : state.kind === "effective"
+                      ? "Which effective month?"
+                      : "What task?",
+            },
+          });
+          if (state.kind === "idle") {
+            intent = proposalIntent(understood, raw.trim());
+            if (understood.month) words += " " + understood.month;
+          }
+        } catch {
+          setNotice(
+            "Cloud AI could not answer. Using standard commands; check the read-back carefully.",
+          );
+        }
+      }
       if (intent.kind === "pause") {
         speech.stop();
         say("Voice session stopped. You can start again whenever you like.");
@@ -1157,7 +1211,7 @@ export default function VoiceWorkspace({
         return;
       }
       if (state.kind === "date") {
-        const date = spokenDate(words, localDate());
+        const date = understood?.date ?? spokenDate(words, localDate());
         if (!date) {
           say(
             "I did not get a clear date. Say today, tomorrow, a weekday, or a full date.",
@@ -1173,7 +1227,7 @@ export default function VoiceWorkspace({
         return;
       }
       if (state.kind === "amount") {
-        const amount = spokenAmount(words);
+        const amount = understood?.amount ?? spokenAmount(words);
         const none = /^(nothing|none|zero|नहीं|कुछ नहीं|ಏನೂ ಇಲ್ಲ)$/i.test(words),
           full = /^(all of it|full|everything|पूरा|पूरे)$/i.test(words);
         if (amount === undefined && !none && !full) {
@@ -1222,7 +1276,8 @@ export default function VoiceWorkspace({
         return;
       }
       if (state.kind === "effective") {
-        const effective = spokenMonth(words, "", localDate());
+        const effective =
+          understood?.month ?? spokenMonth(words, "", localDate());
         if (!effective || effective < localDate().slice(0, 7)) {
           say(
             "Choose this month or a future month. I will not apply a revision retroactively.",
@@ -1267,6 +1322,7 @@ export default function VoiceWorkspace({
             ? { terms: extracted }
             : await api<{ terms: typeof extracted }>("/api/extract", {
                 text: words,
+                aiConsent: cloudAi,
               });
           if (result.terms) extracted = result.terms;
         } catch {
@@ -1460,6 +1516,10 @@ export default function VoiceWorkspace({
         ].includes(intent.kind)
       ) {
         await chooseRequest(intent, words);
+        return;
+      }
+      if (understood?.clarification) {
+        say(`Please clarify: ${understood.clarification}`);
         return;
       }
       say(
@@ -1881,6 +1941,26 @@ export default function VoiceWorkspace({
         </section>
       </main>
       <footer className="voice-footer">
+        {!demo && aiConfig && (aiConfig.understanding || aiConfig.speech) && (
+          <div className="agent-ai-consent">
+            <label>
+              <input
+                type="checkbox"
+                checked={cloudAi}
+                onChange={(e) => {
+                  speech.stop();
+                  setCloudAi(e.target.checked);
+                }}
+              />
+              Use smarter cloud voice · {aiConfig.provider}
+            </label>
+            <p>
+              {cloudAi
+                ? "On for this session. Requests go to AI for interpretation; changes still need your confirmation."
+                : "Optional: send your spoken audio, request text and deal terms to the AI provider. Full records and passwords are not sent. Turn off any time."}
+            </p>
+          </div>
+        )}
         <p>
           <ShieldCheck size={14} aria-hidden />
           {c.privacy}
@@ -1900,6 +1980,14 @@ export default function VoiceWorkspace({
               and installed playback voices vary by browser. The same actions
               work by typing or tapping.
             </p>
+            {cloudAi && (
+              <p>
+                Cloud AI: {aiConfig?.model}; speech: {aiConfig?.speechModel}.
+                This conversation does not store raw audio. Provider processing
+                policies apply. AI proposes tasks and terms; the app validates
+                permissions, computes pay and requires independent approvals.
+              </p>
+            )}
             <p>
               Private passwords stay in the sign-in screen. Zubaan never asks
               you to speak your password. Your partner always gives their own

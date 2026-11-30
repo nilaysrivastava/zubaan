@@ -14,7 +14,7 @@ After sign-in, Zubaan opens a focused voice workspace. Tap the microphone once t
 
 Explore records keeps the complete original interface available, with Back to voice for returning. Typed requests, buttons and Wispr Flow use the same task controller. Public demo cards now enter with one click. See [the voice experience design and boundaries](docs/VOICE-EXPERIENCE.md).
 
-This is a task-focused conversational controller, not an unrestricted general-purpose AI. Browser speech support and installed voices vary; real microphone accuracy still needs device testing. This conversation transcribes requests without saving original voice clips. Original audio recording remains available in the records interface. Passwords stay in the secure sign-in form. No new paid speech/AI service was added.
+This is a task-focused conversational controller, not an unrestricted general-purpose AI. Browser speech support and installed voices vary; real microphone accuracy still needs device testing. This conversation transcribes requests without saving original voice clips. Original audio recording remains available in the records interface. Passwords stay in the secure sign-in form. Private accounts can opt into Groq-hosted GPT-OSS 120B understanding and Whisper Large V3 transcription, using one server-side key on the provider Free plan. Device speech synthesis handles playback. See [AI integration](docs/AI-INTEGRATION.md).
 
 ## Try the demo
 
@@ -81,13 +81,13 @@ Never commit `.env` or put secrets in `VITE_*` variables. Without PostgreSQL, pr
 
 A shared record of understanding, not a legal contract or verified identity. Username possession does not verify legal identity. There is no automated password recovery yet. Read-only receipt links reveal names and terms to anyone holding the link; create them deliberately. They expire after 30 days. Exported JSON is private and should be stored securely. Audio is sensitive and is accessible only to participants through authenticated endpoints. Browser speech may process audio through its vendor.
 
-Without provider keys, extraction is a deliberately limited explicit-phrase parser. Unknown terms stay empty. AI never calculates pay or grants approval. Live Sarvam/LLM calls, native-speaker translation quality and noisy-device speech accuracy have not been verified. TTS depends on available device voices. Full navigation translation and accessibility field testing remain future work.
+Without provider keys, extraction is a deliberately limited explicit-phrase parser. Unknown terms stay empty. AI never calculates pay or grants approval. Groq understanding and synthetic English transcription have been tested live; native-speaker translation quality and noisy-device speech accuracy remain unverified. TTS depends on available device voices. Full navigation translation and accessibility field testing remain future work.
 
 No daily prorating, statutory payroll compliance, biometric verification, real money transfers or field-pilot results are claimed. Pending/disputed entries remain excluded and pay remains provisional where relevant.
 
 ## Validation and submission
 
-`npm run check`: **91 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite. A separate live PostgreSQL check passed signup/session cookies, private data isolation, invitations, independent sealing, confirmed and disputed logs, server-calculated 5800 payday, exports, public receipts and logout through the Vercel proxy. The PostgreSQL JSONB key-order regression is covered by a dedicated test.
+`npm run check`: **107 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite. A separate live PostgreSQL check passed signup/session cookies, private data isolation, invitations, independent sealing, confirmed and disputed logs, server-calculated 5800 payday, exports, public receipts and logout through the Vercel proxy. The PostgreSQL JSONB key-order regression is covered by a dedicated test.
 
 [Original product review](docs/PRODUCT-REVIEW.md) describes the earlier prototype; [upgrade review](docs/UPGRADE-REVIEW.md) supersedes its authentication/storage limitations. [Demo script](docs/DEMO.md) and [design system](design-system/zubaan/MASTER.md) are included.
 
