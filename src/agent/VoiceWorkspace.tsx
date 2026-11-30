@@ -2017,7 +2017,7 @@ export default function VoiceWorkspace({
                   ? micCaption
                   : "Microphone off · you’re in control"}
               </span>
-              {!hasResult && (
+              {!hasResult && !confirming && (
                 <button
                   className="text-button"
                   disabled={busy}
