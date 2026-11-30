@@ -17,7 +17,7 @@ Vercel rewrites `/api/:path*` to the Render API. API caching is disabled. Produc
 
 ## Verification
 
-59 local tests plus TypeScript and production build pass, including with production variables present in the parent environment. Test child servers explicitly override database and runtime configuration and never use the deployed database. GitHub CI passes.
+91 local tests plus TypeScript and production build pass, including with production variables present in the parent environment. Test child servers explicitly override database and runtime configuration and never use the deployed database. GitHub CI passes.
 
 Live QA through Vercel confirmed PostgreSQL storage, signup, cookie/session behavior, anonymous rejection, outsider isolation, intended-user invitation, independent approvals and sealing, confirmed leaves, disputed work, server-calculated 5800 payday, private export, public receipt and logout. QA records are fictional and isolated in their own accounts. Native speech recognition, provider transcription and real voice quality remain unverified.
 
@@ -28,3 +28,7 @@ Vercel automatically deploys GitHub changes. Repository-local commits use the au
 Render was created from a public repository URL. Despite the auto-deploy metadata, this source mode requires a manual latest-commit deploy through Render after pushing API changes. Confirm the exact deploy reaches `live`, then verify `/api/health` reports postgres and the real account flow succeeds. Redeploying source does not erase PostgreSQL records.
 
 Keep optional speech/LLM keys server-side. Do not put secrets in VITE variables, source, screenshots or logs. No final hackathon submission has been performed.
+
+## Conversation-first release
+
+The default signed-in route now opens the voice conversation; records are lazy-loaded through Explore records. Existing authenticated API commands, invitation links, approval checks, exports and public receipt routes are reused. No database migration or new cloud resource is required. The new browser speech engine needs a user-initiated session and handles unavailable/denied recognition with a typed fallback. Full microphone recognition accuracy is not claimed as tested.

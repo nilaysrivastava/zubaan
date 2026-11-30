@@ -300,13 +300,13 @@ export default function AuthScreen() {
                   aria-label={`Use ${a.name}'s demo account`}
                   className="btn secondary"
                   onClick={() => {
-                    setEmail(a.email);
-                    setPassword(a.password);
-                    setMode("login");
                     setError("");
+                    void auth
+                      .login(a.email, a.password)
+                      .catch((e) => setError(e.message));
                   }}
                 >
-                  Use
+                  Try voice demo
                 </button>
               </div>
             ))}

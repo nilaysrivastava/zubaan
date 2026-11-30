@@ -8,6 +8,14 @@ Live demo: https://zubaan-nilay.vercel.app
 
 The frontend and private-account API are live. Signup/login, independent approvals and persistent PostgreSQL records have been verified through the Vercel frontend. API: https://zubaan-api-nilay.onrender.com. Public source: https://github.com/nilaysrivastava/zubaan.
 
+## A conversation as the interface
+
+After sign-in, Zubaan opens a focused voice workspace. Tap the microphone once to start a conversation; replies can alternate with listening automatically. Say “I am not coming tomorrow”, “explain my pay”, “I received 5000”, or “make a new promise”. The assistant asks for missing details and reads back important changes before saving. Say “yes”, “cancel”, “repeat”, or “stop listening”.
+
+Explore records keeps the complete original interface available, with Back to voice for returning. Typed requests, buttons and Wispr Flow use the same task controller. Public demo cards now enter with one click. See [the voice experience design and boundaries](docs/VOICE-EXPERIENCE.md).
+
+This is a task-focused conversational controller, not an unrestricted general-purpose AI. Browser speech support and installed voices vary; real microphone accuracy still needs device testing. This conversation transcribes requests without saving original voice clips. Original audio recording remains available in the records interface. Passwords stay in the secure sign-in form. No new paid speech/AI service was added.
+
 ## Try the demo
 
 Public fictional accounts are shown on the sign-in screen:
@@ -79,7 +87,7 @@ No daily prorating, statutory payroll compliance, biometric verification, real m
 
 ## Validation and submission
 
-`npm run check`: **59 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite. A separate live PostgreSQL check passed signup/session cookies, private data isolation, invitations, independent sealing, confirmed and disputed logs, server-calculated 5800 payday, exports, public receipts and logout through the Vercel proxy. The PostgreSQL JSONB key-order regression is covered by a dedicated test.
+`npm run check`: **91 passing tests**, TypeScript and production build. Tests cover deterministic rules, missing terms, mismatches, immutable approvals, account/session security, CSRF, private-data isolation, invitation binding/reuse, forged approvals, stale revisions and logout. Local tests use isolated SQLite. A separate live PostgreSQL check passed signup/session cookies, private data isolation, invitations, independent sealing, confirmed and disputed logs, server-calculated 5800 payday, exports, public receipts and logout through the Vercel proxy. The PostgreSQL JSONB key-order regression is covered by a dedicated test.
 
 [Original product review](docs/PRODUCT-REVIEW.md) describes the earlier prototype; [upgrade review](docs/UPGRADE-REVIEW.md) supersedes its authentication/storage limitations. [Demo script](docs/DEMO.md) and [design system](design-system/zubaan/MASTER.md) are included.
 

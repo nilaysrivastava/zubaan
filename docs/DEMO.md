@@ -1,4 +1,17 @@
-# Two-minute demo
+# Conversation-first walkthrough
+
+1. Choose Kamla’s public demo account. It opens the voice home immediately.
+2. Tap the microphone in a supported browser, or open Prefer to type to test the same controller with Wispr Flow or typed utterances.
+3. Say “Explain March pay”. The assistant reads the fictional 5800 breakdown without opening a dashboard.
+4. Say “Log a day off”. It asks the date. Say “tomorrow”. Check the date, household and pending status, then say “yes”. The entry stays outside pay until the other person responds.
+5. Say “make a new promise”. Follow consent and speaking-turn prompts, then confirm one term at a time. The other participant must consent and approve independently. Demo-only practice role switching is available by saying “switch to employer” or in Conversation & details; private accounts cannot switch roles.
+6. Use Explore records to inspect every term, entry, receipt and version. Back to voice returns to the focused conversation.
+
+This is a fictional product demonstration, not a recording or evidence of a real field pilot. Browser tests using typed utterances prove the shared controller, not recognition accuracy. Verify real microphone behavior and native-language prompts before recording the final hackathon video.
+
+## Original detailed workspace walkthrough
+
+
 
 1. Open the home screen. Say: “Most domestic-work agreements live in two memories. Sometimes they remember different things.”
 2. Make a new promise. Each person chooses a language and taps recording consent. Enter their names, or record them.

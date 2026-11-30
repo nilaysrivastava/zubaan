@@ -1,0 +1,1960 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AudioLines,
+  Mic,
+  Square,
+  ArrowUp,
+  ArrowUpRight,
+  ArrowLeft,
+  Check,
+  X,
+  Keyboard,
+  Volume2,
+  Compass,
+  ChevronDown,
+  ShieldCheck,
+  Wallet,
+  CalendarDays,
+  ArrowRight,
+  Copy,
+  RefreshCw,
+  LogOut,
+  Loader2,
+  MessageCircle,
+} from "lucide-react";
+import { useAuth } from "../auth/AuthProvider";
+import { api } from "../lib/http";
+import { loadStore, saveStore } from "../lib/storage";
+import { newDraft } from "../lib/seed";
+
+import {
+  calculatePay,
+  canSeal,
+  changeTerm,
+  sameValue,
+  validTerms,
+  versionForMonth,
+} from "../lib/rules";
+import {
+  type Store,
+  currency,
+  displayTerm,
+  labels,
+  localDate,
+  now,
+  numericKeys,
+  termKeys,
+  type Draft,
+  type Entry,
+  type Lang,
+  type Role,
+  type TermKey,
+} from "../lib/types";
+import { extractConservative } from "../lib/extract";
+import { summary } from "../lib/language";
+import { speak } from "../components/VoiceInput";
+import {
+  agentReply,
+  matchChoice,
+  parseIntent,
+  spokenAmount,
+  spokenDate,
+  spokenMonth,
+  type Intent,
+} from "./intents";
+import {
+  dealProposal,
+  demoRows,
+  storeDemoRow,
+  reportedIncome,
+  type AgentRow,
+} from "./model";
+import useAgentSpeech from "./useAgentSpeech";
+
+type Choice = { id: string; label: string };
+type Action =
+  | {
+      kind: "command";
+      rowId: string;
+      revision: number;
+      command: any;
+      after?: "draft" | "review";
+    }
+  | { kind: "create" }
+  | { kind: "invite"; rowId: string; username: string; revision: number }
+  | { kind: "export" | "share"; rowId: string };
+type Dialog =
+  | { kind: "idle" }
+  | {
+      kind: "choose";
+      choices: Choice[];
+      intent: Intent;
+      words: string;
+      entryRow?: string;
+    }
+  | { kind: "confirm"; action: Action }
+  | { kind: "date"; rowId: string; intent: Extract<Intent, { kind: "entry" }> }
+  | {
+      kind: "amount";
+      rowId: string;
+      month?: string;
+      intent: Extract<Intent, { kind: "entry" | "payment" }>;
+    }
+  | { kind: "invite" | "deal" | "effective"; rowId: string }
+  | { kind: "review"; rowId: string; revision: number; key: TermKey }
+  | { kind: "final"; rowId: string; revision: number }
+  | { kind: "change"; rowId: string; key: TermKey };
+type Card = {
+  title: string;
+  value?: string;
+  lines?: string[];
+  tone?: "pay" | "confirm" | "success" | "waiting";
+  link?: string;
+};
+const copy = {
+  "en-IN": {
+    welcome: "What would you like to do?",
+    hint: "A day off. A question about pay. A promise to keep.",
+    speak: "Tap to speak",
+    listening: "I’m listening",
+    thinking: "Let me work on that",
+    speaking: "Your assistant is speaking",
+    stop: "Stop voice session",
+    keyboard: "Prefer to type?",
+    placeholder: "Tell Zubaan what you need…",
+    explore: "Explore records",
+    heard: "You said",
+    cancel: "Cancel",
+    yes: "Yes, confirm",
+    reply: "Your assistant",
+    example: "TRY SAYING",
+    privacy: "Your microphone is off until you start. Stop at any time.",
+    next: "What’s next?",
+    details: "Conversation & details",
+  },
+  "hi-IN": {
+    welcome: "आज क्या करना है?",
+    hint: "छुट्टी, वेतन का सवाल या काम का वादा।",
+    speak: "बोलने के लिए दबाएँ",
+    listening: "मैं सुन रही हूँ",
+    thinking: "एक पल, समझ रही हूँ",
+    speaking: "आपकी सहायक बोल रही है",
+    stop: "बातचीत रोकें",
+    keyboard: "लिखना चाहेंगे?",
+    placeholder: "ज़ुबान को बताएँ…",
+    explore: "रिकॉर्ड देखें",
+    heard: "आपने कहा",
+    cancel: "रद्द करें",
+    yes: "हाँ, पक्का करें",
+    reply: "आपकी सहायक",
+    example: "ऐसे कहें",
+    privacy: "शुरू करने तक माइक बंद है। कभी भी रोक सकते हैं।",
+    next: "अगला कदम?",
+    details: "बातचीत और जानकारी",
+  },
+  "kn-IN": {
+    welcome: "ಇಂದು ಏನು ಮಾಡಬೇಕು?",
+    hint: "ರಜೆ, ಸಂಬಳದ ಪ್ರಶ್ನೆ ಅಥವಾ ಕೆಲಸದ ಒಪ್ಪಂದ.",
+    speak: "ಮಾತನಾಡಲು ಒತ್ತಿ",
+    listening: "ನಾನು ಕೇಳುತ್ತಿದ್ದೇನೆ",
+    thinking: "ಒಂದು ಕ್ಷಣ",
+    speaking: "ನಿಮ್ಮ ಸಹಾಯಕ ಮಾತನಾಡುತ್ತಿದೆ",
+    stop: "ಮಾತುಕತೆ ನಿಲ್ಲಿಸಿ",
+    keyboard: "ಬರೆಯಲು ಇಷ್ಟವೇ?",
+    placeholder: "ನಿಮಗೆ ಬೇಕಾದುದನ್ನು ತಿಳಿಸಿ…",
+    explore: "ದಾಖಲೆಗಳನ್ನು ನೋಡಿ",
+    heard: "ನೀವು ಹೇಳಿದ್ದು",
+    cancel: "ರದ್ದುಮಾಡಿ",
+    yes: "ಹೌದು, ಖಚಿತಪಡಿಸಿ",
+    reply: "ನಿಮ್ಮ ಸಹಾಯಕ",
+    example: "ಹೀಗೆ ಹೇಳಿ",
+    privacy: "ನೀವು ಪ್ರಾರಂಭಿಸುವವರೆಗೆ ಮೈಕ್ ಆಫ್ ಆಗಿದೆ. ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಿ.",
+    next: "ಮುಂದೇನು?",
+    details: "ಮಾತುಕತೆ ಮತ್ತು ಮಾಹಿತಿ",
+  },
+};
+const entryLabel: Record<Entry["type"], string> = {
+  leave: "Day off",
+  half_day: "Half-day leave",
+  extra_work: "Extra work",
+  advance: "Advance",
+};
+const readableDate = (date: string) =>
+  new Date(date + "T12:00:00").toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+const readableMonth = (month: string) =>
+  new Date(month + "-02T12:00:00").toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+  });
+export default function VoiceWorkspace({
+  onExplore,
+}: {
+  onExplore: () => void;
+}) {
+  const { user, signout } = useAuth();
+  const demo = Boolean(user?.isDemo);
+  const local = useRef<Store | null>(null);
+  if (demo && !local.current) local.current = loadStore();
+  const [language, setLanguage] = useState<Lang>(
+      demo ? local.current!.language : user!.language,
+    ),
+    [demoRole, setDemoRole] = useState<Role>(user!.role);
+  const [rows, setRows] = useState<AgentRow[]>(() =>
+      demo ? demoRows(local.current!, user!.role) : [],
+    ),
+    [loading, setLoading] = useState(!demo),
+    [offline, setOffline] = useState(false),
+    [busy, setBusy] = useState(false),
+    [text, setText] = useState(""),
+    [typing, setTyping] = useState(false),
+    [selected, setSelected] = useState<string | null>(null),
+    [month, setMonth] = useState(demo ? "2026-03" : localDate().slice(0, 7));
+  const [dialog, setDialog] = useState<Dialog>({ kind: "idle" }),
+    [card, setCard] = useState<Card | null>(null),
+    [reply, setReply] = useState({ text: "", turn: 0 }),
+    [heard, setHeard] = useState(""),
+    [history, setHistory] = useState<{ who: string; text: string }[]>([]),
+    [notice, setNotice] = useState("");
+  const rowsRef = useRef(rows),
+    dialogRef = useRef(dialog),
+    working = useRef(false),
+    handler = useRef<(s: string) => void>(() => {});
+  rowsRef.current = rows;
+  dialogRef.current = dialog;
+  const speech = useAgentSpeech(language, (s) => handler.current(s));
+  const c = copy[language];
+  const tr = (en: string, hi: string, kn: string) =>
+    language === "hi-IN" ? hi : language === "kn-IN" ? kn : en;
+  const roleFor = (row: AgentRow) => (demo ? demoRole : row.actorRole);
+  const labelFor = (row: AgentRow) => {
+    const people = row.payload.record?.people ?? row.payload.draft!.people;
+    return (
+      people[roleFor(row) === "worker" ? "employer" : "worker"].name ||
+      "Your partner"
+    );
+  };
+  const rowById = (id: string) => {
+    const row = rowsRef.current.find((r) => r.id === id);
+    if (!row) throw Error("This promise is unavailable. Reload your records.");
+    return row;
+  };
+  function say(
+    message: string,
+    next: Dialog = { kind: "idle" },
+    nextCard: Card | null = null,
+  ) {
+    setReply((p) => ({ text: message, turn: p.turn + 1 }));
+    setDialog(next);
+    setCard(nextCard);
+    setHistory((h) => [...h, { who: "Zubaan", text: message }].slice(-16));
+  }
+  const refresh = useCallback(async () => {
+    if (demo) return true;
+    try {
+      const list = await api<AgentRow[]>("/api/cloud");
+      setRows(list);
+      setOffline(false);
+      setLoading(false);
+      return true;
+    } catch {
+      setOffline(true);
+      setLoading(false);
+      return false;
+    }
+  }, [demo]);
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => {
+      if (!working.current) void refresh();
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [refresh]);
+  useEffect(() => {
+    if (reply.text) speech.respond(reply.text);
+  }, [reply.turn]);
+  useEffect(() => {
+    if (demo && local.current) {
+      local.current = { ...local.current, language };
+      saveStore(local.current);
+    }
+  }, [language, demo]);
+  function publish(row: AgentRow) {
+    if (demo) {
+      local.current = storeDemoRow(local.current!, row);
+      saveStore(local.current);
+      setRows(
+        demoRows(local.current, demoRole, [
+          ...rowsRef.current.filter((r) => r.id !== row.id),
+          row,
+        ]),
+      );
+    } else
+      setRows((list) =>
+        list.some((r) => r.id === row.id)
+          ? list.map((r) => (r.id === row.id ? row : r))
+          : [row, ...list],
+      );
+    rowsRef.current = rowsRef.current.some((r) => r.id === row.id)
+      ? rowsRef.current.map((r) => (r.id === row.id ? row : r))
+      : [row, ...rowsRef.current];
+  }
+  async function send(row: AgentRow, command: any) {
+    let updated: AgentRow;
+    if (demo) {
+      const { applyCommand } = await import("../lib/cloud-domain");
+      updated = {
+        ...row,
+        payload: applyCommand(row, command, demoRole),
+        revision: row.revision + 1,
+      };
+    } else
+      updated = await api<AgentRow>(`/api/cloud/${row.id}/command`, {
+        revision: row.revision,
+        command,
+      });
+    publish(updated);
+    return updated;
+  }
+  function confirm(
+    message: string,
+    action: Action,
+    title: string,
+    lines: string[] = [],
+    value?: string,
+  ) {
+    say(
+      message,
+      { kind: "confirm", action },
+      { title, lines, value, tone: "confirm" },
+    );
+  }
+  function reviewNext(row: AgentRow) {
+    const draft = row.payload.draft;
+    if (!draft) return;
+    const role = roleFor(row);
+    const key = termKeys.find(
+      (k) =>
+        draft.terms[k] !== null &&
+        (!draft.confirmations[role][k] ||
+          !sameValue(draft.confirmations[role][k]!.value, draft.terms[k])),
+    );
+    if (!termKeys.some((k) => draft.terms[k] !== null)) {
+      say(
+        "Tell me the work and pay you discussed. For example, “Cooking and cleaning, salary 6000, three paid leaves.”",
+        { kind: "deal", rowId: row.id },
+      );
+      return;
+    }
+    if (key) {
+      const understood = draft.heard[role][key];
+      const difference =
+        understood !== null && !sameValue(understood, draft.terms[key]);
+      say(
+        `${labelFor(row)}. ${labels[key]}: ${displayTerm(key, draft.terms[key])}. ${difference ? `Your earlier words said ${displayTerm(key, understood)}. Please check the difference. ` : ""}${tr("Is this right? Say yes, or say the correct value.", "क्या यह सही है? हाँ कहें या सही जानकारी बताएँ।", "ಇದು ಸರಿಯೇ? ಹೌದು ಹೇಳಿ ಅಥವಾ ಸರಿಯಾದ ಮೌಲ್ಯ ಹೇಳಿ.")}`,
+        { kind: "review", rowId: row.id, revision: row.revision, key },
+        {
+          title: labels[key],
+          value: displayTerm(key, draft.terms[key]),
+          lines: [
+            `With ${labelFor(row)}`,
+            difference
+              ? `Earlier understanding: ${displayTerm(key, understood)}`
+              : "Your own approval only",
+          ],
+          tone: "confirm",
+        },
+      );
+    } else if (draft.final[role]) {
+      if (canSeal(draft.terms, draft.confirmations, draft.final))
+        confirm(
+          "Both people have approved. Save your shared receipt?",
+          {
+            kind: "command",
+            rowId: row.id,
+            revision: row.revision,
+            command: { kind: "seal" },
+          },
+          "Both voices agree",
+        );
+      else
+        say(
+          "Your part is confirmed. Your partner must review and approve from their own account. Say “continue my promise” when they are ready.",
+          { kind: "idle" },
+          {
+            title: "Your part is done",
+            lines: ["Waiting for your partner’s own answers."],
+            tone: "waiting",
+          },
+        );
+    } else
+      say(
+        tr(
+          "You have heard and confirmed every populated term. Do you give your final agreement? Say yes to confirm your own side.",
+          "आपने हर तय शर्त सुनकर पक्का किया है। क्या आप अंतिम सहमति देते हैं? अपनी ओर से हाँ कहें।",
+          "ನೀವು ಪ್ರತಿಯೊಂದು ಷರತ್ತನ್ನು ಕೇಳಿ ಖಚಿತಪಡಿಸಿದ್ದೀರಿ. ನಿಮ್ಮ ಅಂತಿಮ ಒಪ್ಪಿಗೆ ಇದೆಯೇ? ಹೌದು ಹೇಳಿ.",
+        ),
+        { kind: "final", rowId: row.id, revision: row.revision },
+        {
+          title: "Your final agreement",
+          lines: [
+            "Only your side will be approved.",
+            "Your partner’s answer stays independent.",
+          ],
+          tone: "confirm",
+        },
+      );
+  }
+  function continueDraft(row: AgentRow) {
+    const d = row.payload.draft;
+    if (!d) {
+      showPromise(row);
+      return;
+    }
+    setSelected(row.id);
+    const role = roleFor(row),
+      other = role === "worker" ? "employer" : "worker";
+    if (!d.consents[role]) {
+      confirm(
+        tr(
+          "May Zubaan save the words and terms you choose to share for this promise? You can use text as well. Say yes or cancel.",
+          "क्या ज़ुबान इस वादे के लिए आपके चुने शब्द और शर्तें सहेज सकता है? हाँ या रद्द कहें।",
+          "ಈ ಒಪ್ಪಂದಕ್ಕಾಗಿ ನೀವು ಹಂಚುವ ಮಾತು ಮತ್ತು ಷರತ್ತುಗಳನ್ನು ಉಳಿಸಬಹುದೇ? ಹೌದು ಅಥವಾ ರದ್ದು ಹೇಳಿ.",
+        ),
+        {
+          kind: "command",
+          rowId: row.id,
+          revision: row.revision,
+          command: {
+            kind: "draft",
+            draft: { ...d, consents: { ...d.consents, [role]: now() } },
+          },
+          after: "draft",
+        },
+        "Your consent",
+        [
+          "No voice clip is saved by this conversation.",
+          "The full records interface still supports original audio clips.",
+        ],
+      );
+      return;
+    }
+    if (!row.worker_id || !row.employer_id) {
+      say(
+        "What is your partner’s private username? They can create an account first. Say or type the username carefully.",
+        { kind: "invite", rowId: row.id },
+        {
+          title: "Invite your partner",
+          lines: ["They will approve their own side from their account."],
+        },
+      );
+      return;
+    }
+    if (!d.consents[other]) {
+      say(
+        "Your consent is saved. Your partner must give their own consent before we save the deal. Ask them to open this promise from their account, then say “continue my promise”.",
+        { kind: "idle" },
+        {
+          title: "Waiting for your partner",
+          lines: [`${labelFor(row)} has not consented yet.`],
+          tone: "waiting",
+        },
+      );
+      return;
+    }
+    if (d.sourceId && !d.effectiveFrom) {
+      say(
+        "Which work month should this revision start? Say “this month”, “next month”, or a month like 2026-12.",
+        { kind: "effective", rowId: row.id },
+      );
+      return;
+    }
+    if (!d.transcripts[role] && !Object.keys(d.confirmations[role]).length) {
+      say(
+        tr(
+          "Tell me the work, pay and other details you discussed. I will read them back one at a time. If your partner already entered the terms, say “review current terms”.",
+          "काम, वेतन और चर्चा की बातें बताएँ। मैं एक-एक शर्त पढ़ूँगा। पहले से दर्ज शर्तों के लिए “review current terms” कहें।",
+          "ಕೆಲಸ, ಸಂಬಳ ಮತ್ತು ಚರ್ಚಿಸಿದ ವಿವರಗಳನ್ನು ಹೇಳಿ. ಒಂದೊಂದಾಗಿ ಓದುತ್ತೇನೆ. ಈಗಿರುವ ಷರತ್ತುಗಳಿಗೆ “review current terms” ಹೇಳಿ.",
+        ),
+        { kind: "deal", rowId: row.id },
+        {
+          title: "Tell me the deal",
+          lines: [
+            "Only explicit details become proposed terms.",
+            "Missing terms stay “Not agreed”.",
+          ],
+        },
+      );
+      return;
+    }
+    reviewNext(row);
+  }
+  function showPromise(row: AgentRow) {
+    const p = row.payload.record;
+    if (!p) {
+      continueDraft(row);
+      return;
+    }
+    const v = p.versions.at(-1)!;
+    say(
+      summary(v.terms, language),
+      { kind: "idle" },
+      {
+        title: `Your promise with ${labelFor(row)}`,
+        lines: termKeys.map(
+          (k) => `${labels[k]}: ${displayTerm(k, v.terms[k])}`,
+        ),
+      },
+    );
+  }
+  async function chooseRequest(intent: Intent, words: string) {
+    const pool =
+      intent.kind === "review" && rowsRef.current.some((r) => r.payload.draft)
+        ? rowsRef.current.filter((r) => r.payload.draft)
+        : rowsRef.current;
+    const eligible = pool.filter((r) =>
+      ["review", "revise"].includes(intent.kind)
+        ? Boolean(r.payload.draft || r.payload.record)
+        : Boolean(r.payload.record),
+    );
+    if (!eligible.length) {
+      say(
+        "There is no shared promise ready for that yet. Say “make a new promise” to begin.",
+      );
+      return;
+    }
+    const choices = eligible.map((r) => ({
+      id: r.id,
+      label: `${labelFor(r)} · ${r.payload.draft ? "In progress" : "Agreed " + (r.payload.record?.versions.at(-1)?.effectiveFrom ?? "")}`,
+    }));
+    const named = matchChoice(words, choices);
+    const chosen = named
+      ? rowById(named)
+      : eligible.length === 1
+        ? eligible[0]
+        : undefined;
+    if (chosen) {
+      setSelected(chosen.id);
+      await runRequest(intent, words, chosen);
+    } else
+      say(
+        tr(
+          "Which household is this for? Say the name or choose below.",
+          "किस घर के लिए? नाम कहें या नीचे चुनें।",
+          "ಯಾವ ಮನೆಯ ಬಗ್ಗೆ? ಹೆಸರು ಹೇಳಿ ಅಥವಾ ಕೆಳಗೆ ಆಯ್ಕೆಮಾಡಿ.",
+        ),
+        { kind: "choose", intent, words, choices },
+        {
+          title: "Choose a household",
+          lines: ["I won’t guess which promise to change."],
+        },
+      );
+  }
+  async function runRequest(intent: Intent, words: string, row: AgentRow) {
+    const p = row.payload.record,
+      role = roleFor(row);
+    setSelected(row.id);
+    if (intent.kind === "review") {
+      continueDraft(row);
+      return;
+    }
+    if (intent.kind === "revise") {
+      if (row.payload.draft) {
+        continueDraft(row);
+        return;
+      }
+      confirm(
+        "Start a new version of this promise? Your existing agreement stays intact. Both people must approve any changes.",
+        {
+          kind: "command",
+          rowId: row.id,
+          revision: row.revision,
+          command: { kind: "revise" },
+          after: "draft",
+        },
+        "Propose a change",
+        [`With ${labelFor(row)}`],
+      );
+      return;
+    }
+    if (!p) {
+      say("Finish this promise with your partner first.");
+      return;
+    }
+    const workMonth = spokenMonth(words, month, localDate()),
+      version = versionForMonth(p.versions, workMonth),
+      pay = version ? calculatePay(version.terms, p.entries, workMonth) : null;
+    if (intent.kind === "pay") {
+      setMonth(workMonth);
+      if (!version || !pay) {
+        say(
+          `There is no agreed version for ${readableMonth(workMonth)}. I won’t invent an amount.`,
+        );
+        return;
+      }
+      const lines = [
+        `Monthly pay: ${pay.base === null ? "Not agreed" : currency(pay.base)}`,
+        `Leave deduction: ${currency(pay.deduction)}`,
+        `Confirmed extra work: ${currency(pay.bonus)}`,
+        `Confirmed advances: ${currency(pay.advances)}`,
+        `${pay.excluded.length} pending or disputed entries left out`,
+        ...pay.notes,
+      ];
+      say(
+        pay.due === null
+          ? `I cannot calculate pay yet. ${"Monthly pay is not agreed."} Both people need to agree the missing rules.`
+          : `For ${readableMonth(workMonth)}, the undisputed amount is ${currency(pay.due)}. ${pay.excluded.length ? "This remains provisional: pending and disputed entries are left out." : "Every change uses the rules you both agreed."}`,
+        { kind: "idle" },
+        {
+          title: `${readableMonth(workMonth)} · ${labelFor(row)}`,
+          value: pay.due === null ? "Not agreed" : currency(pay.due),
+          lines,
+          tone: "pay",
+        },
+      );
+      return;
+    }
+    if (intent.kind === "entry") {
+      if (!intent.date) {
+        say(
+          "Which day? Say “today”, “tomorrow”, a weekday, or a date like 2026-12-02. I won’t assume a date.",
+          { kind: "date", rowId: row.id, intent },
+        );
+        return;
+      }
+      if (intent.type === "advance" && (!intent.amount || intent.amount <= 0)) {
+        say("How much was the advance? Say the amount in rupees.", {
+          kind: "amount",
+          rowId: row.id,
+          intent,
+        });
+        return;
+      }
+      confirm(
+        `${entryLabel[intent.type]}, ${readableDate(intent.date)}, with ${labelFor(row)}${intent.type === "advance" ? `, ${currency(intent.amount!)}` : ""}. Save this for your partner to confirm?`,
+        {
+          kind: "command",
+          rowId: row.id,
+          revision: row.revision,
+          command: {
+            kind: "entry",
+            type: intent.type,
+            date: intent.date,
+            amount: intent.amount ?? 0,
+            note: intent.words.slice(0, 1000),
+          },
+        },
+        entryLabel[intent.type],
+        [
+          readableDate(intent.date),
+          `With ${labelFor(row)}`,
+          "Pending until your partner responds",
+        ],
+        intent.type === "advance" ? currency(intent.amount!) : undefined,
+      );
+      return;
+    }
+    if (intent.kind === "payment") {
+      if (role !== "worker") {
+        say(
+          "Only the worker can report what they received. You can ask me to explain the pay, or open the payment record.",
+        );
+        return;
+      }
+      if (!pay || pay.due === null) {
+        say(
+          "Pay cannot be calculated for this month yet. Both people need to agree the missing pay rules first.",
+        );
+        return;
+      }
+      if (p.payments.some((x) => x.month === workMonth)) {
+        say(
+          `There is already a payment report for ${readableMonth(workMonth)}. Open records to inspect it; I won’t add a duplicate.`,
+        );
+        return;
+      }
+      if (
+        intent.status === undefined ||
+        (intent.amount === undefined && intent.status === "partial")
+      ) {
+        say(
+          "How much did you actually receive? Say an amount, “all of it”, or “nothing”.",
+          { kind: "amount", rowId: row.id, intent, month: workMonth },
+        );
+        return;
+      }
+      const amount =
+        intent.status === "none"
+          ? 0
+          : intent.status === "full"
+            ? pay.due
+            : intent.amount!;
+      if (amount > pay.due) {
+        say(
+          `That is above the current calculated amount of ${currency(pay.due)}. Please inspect the agreed pay and entries before recording it.`,
+        );
+        return;
+      }
+      const status =
+        amount === 0 ? "none" : amount === pay.due ? "full" : "partial";
+      confirm(
+        `Record ${currency(amount)} received for ${readableMonth(workMonth)}, with ${labelFor(row)}? This records your report; it does not transfer money.`,
+        {
+          kind: "command",
+          rowId: row.id,
+          revision: row.revision,
+          command: { kind: "payment", month: workMonth, status, amount },
+        },
+        "Money received",
+        [readableMonth(workMonth), "Reported by you, not bank-verified"],
+        currency(amount),
+      );
+      return;
+    }
+    if (intent.kind === "respond") {
+      const entries = p.entries.filter(
+        (e) => e.status === "pending" && e.createdBy !== role,
+      );
+      if (!entries.length) {
+        say(
+          "Nothing is waiting for your answer on this promise. You cannot confirm an entry you created yourself.",
+        );
+        return;
+      }
+      if (entries.length > 1) {
+        say("Which entry should I review with you?", {
+          kind: "choose",
+          intent,
+          words,
+          entryRow: row.id,
+          choices: entries.map((e) => ({
+            id: e.id,
+            label: `${entryLabel[e.type]} · ${e.date}${e.amount ? " · " + currency(e.amount) : ""}`,
+          })),
+        });
+        return;
+      }
+      prepareResponse(row, entries[0], intent.status);
+      return;
+    }
+    if (intent.kind === "share") {
+      confirm(
+        "Create a read-only receipt link? Anyone holding the link can see both names and the agreed terms. Voice clips and daily logs stay private.",
+        { kind: "share", rowId: row.id },
+        "Share a receipt",
+        [
+          "Names and agreed terms will be visible to anyone with the link.",
+          "Link expires after 30 days.",
+        ],
+      );
+      return;
+    }
+    if (intent.kind === "export") {
+      confirm(
+        "Download a private copy of this promise and any stored audio to this device? Keep the file somewhere safe.",
+        { kind: "export", rowId: row.id },
+        "Your private copy",
+        [
+          `With ${labelFor(row)}`,
+          "This file can contain personal details and voice clips.",
+        ],
+      );
+      return;
+    }
+  }
+  function prepareResponse(
+    row: AgentRow,
+    entry: Entry,
+    status: "confirmed" | "disputed",
+  ) {
+    confirm(
+      `${status === "confirmed" ? "Confirm" : "Dispute"} ${entryLabel[entry.type].toLowerCase()} on ${readableDate(entry.date)}${entry.amount ? " for " + currency(entry.amount) : ""}? Your partner wrote: ${entry.note}.`,
+      {
+        kind: "command",
+        rowId: row.id,
+        revision: row.revision,
+        command: { kind: "respond", entryId: entry.id, status },
+      },
+      status === "confirmed" ? "Confirm this entry?" : "Flag a disagreement",
+      [
+        `${labelFor(row)} · ${readableDate(entry.date)}`,
+        entry.note,
+        status === "disputed"
+          ? "It will stay visible and remain outside pay."
+          : "Only agreed pay rules will be applied.",
+      ],
+    );
+  }
+  async function execute(action: Action) {
+    if (action.kind === "create") {
+      if (rowsRef.current.some((r) => r.payload.draft)) {
+        say(
+          "You already have an unfinished promise. Let’s continue that instead.",
+        );
+        await chooseRequest({ kind: "review" }, "continue my promise");
+        return;
+      }
+      let row: AgentRow;
+      if (demo) {
+        const d = newDraft();
+        d.role = demoRole;
+        d.people[demoRole] = {
+          name: demoRole === "worker" ? "Kamla" : "Mrs Sharma",
+          language,
+        };
+        d.people[demoRole === "worker" ? "employer" : "worker"].name =
+          demoRole === "worker" ? "Mrs Sharma" : "Kamla";
+        row = {
+          id: d.id,
+          created_by: `demo-${demoRole}`,
+          worker_id: "demo-worker",
+          employer_id: "demo-employer",
+          payload: { draft: d, record: null },
+          revision: 0,
+          created_at: now(),
+          updated_at: now(),
+          actorRole: demoRole,
+        };
+        publish(row);
+      } else {
+        row = await api<AgentRow>("/api/cloud", {
+          role: user!.role,
+          name: user!.name,
+          language,
+        });
+        publish(row);
+      }
+      continueDraft(row);
+      return;
+    }
+    const row = rowById(action.rowId);
+    if ("revision" in action && row.revision !== action.revision) {
+      say(
+        "This promise changed after I read it back. Please ask again so I can use the latest version.",
+      );
+      await refresh();
+      return;
+    }
+    if (action.kind === "command") {
+      const updated = await send(row, action.command);
+      if (action.after === "draft") {
+        continueDraft(updated);
+        return;
+      }
+      if (action.after === "review") {
+        reviewNext(updated);
+        return;
+      }
+      if (action.command.kind === "seal") {
+        say(
+          "Your shared promise is saved. Both people independently approved it. You can ask about pay or open your receipt.",
+          { kind: "idle" },
+          {
+            title: "A promise, kept",
+            lines: [`With ${labelFor(updated)}`, "Both sides confirmed"],
+            tone: "success",
+          },
+        );
+        return;
+      }
+      say(
+        action.command.kind === "entry"
+          ? "Saved as pending. Your partner must respond before this changes pay."
+          : action.command.kind === "respond"
+            ? "Your answer is saved. Pending and disputed entries are never silently included in pay."
+            : "Your payment report is saved. No money was transferred.",
+        { kind: "idle" },
+        {
+          title: "Saved",
+          lines: [`With ${labelFor(updated)}`],
+          tone: "success",
+        },
+      );
+      return;
+    }
+    if (action.kind === "invite") {
+      const result = await api<{ token: string }>(
+        `/api/cloud/${row.id}/invite`,
+        { username: action.username },
+      );
+      const link = `${location.origin}/?invitation=1#join=${result.token}`;
+      await refresh();
+      say(
+        "Your invitation is ready. Copy the link and share it with your partner. Only the username you named can accept it.",
+        { kind: "idle" },
+        {
+          title: `Invitation for ${action.username}`,
+          link,
+          lines: [
+            "Expires after seven days.",
+            "Your partner must sign in and consent independently.",
+          ],
+          tone: "success",
+        },
+      );
+      return;
+    }
+    if (action.kind === "share") {
+      if (demo) {
+        say(
+          "Public demo records stay on this device. Use a private account to create a durable sharing link.",
+        );
+        return;
+      }
+      const result = await api<{ id: string; token: string }>(
+        `/api/cloud/${row.id}/share`,
+        {},
+      );
+      say(
+        "Your read-only link is ready. Share it only with people you trust.",
+        { kind: "idle" },
+        {
+          title: "Read-only receipt",
+          link: `${location.origin}/?receipt=${result.id}#token=${result.token}`,
+          lines: [
+            "Anyone with this link can read the names and terms.",
+            "Expires in 30 days.",
+          ],
+          tone: "success",
+        },
+      );
+      return;
+    }
+    if (action.kind === "export") {
+      const data = demo
+        ? { exportedAt: now(), ...row.payload }
+        : await api(`/api/cloud/${row.id}/export`);
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "zubaan-private-promise.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      say(
+        "Your copy has been downloaded. Keep it private.",
+        { kind: "idle" },
+        { title: "Your copy is ready", tone: "success" },
+      );
+    }
+  }
+  async function changeValue(row: AgentRow, key: TermKey, words: string) {
+    const d = row.payload.draft!;
+    let value: any;
+    if (numericKeys.includes(key)) value = spokenAmount(words);
+    else value = extractConservative(words).terms[key];
+    if (value === undefined || value === null) {
+      say(
+        `Please say a clear value for ${labels[key]}. You can also open records and edit it there.`,
+        { kind: "change", rowId: row.id, key },
+      );
+      return;
+    }
+    if (sameValue(d.terms[key], value)) {
+      reviewNext(row);
+      return;
+    }
+    const changed = changeTerm(d.terms, d.confirmations, key, value);
+    if (!validTerms(changed.terms)) {
+      say("That value is outside the allowed range. Please try again.", {
+        kind: "change",
+        rowId: row.id,
+        key,
+      });
+      return;
+    }
+    const draft = {
+      ...d,
+      ...changed,
+      heard: {
+        ...d.heard,
+        [roleFor(row)]: { ...d.heard[roleFor(row)], [key]: value },
+      },
+      final: { worker: "", employer: "" },
+    };
+    confirm(
+      `Propose ${labels[key]} as ${displayTerm(key, value)}? Both people must confirm this changed term again.`,
+      {
+        kind: "command",
+        rowId: row.id,
+        revision: row.revision,
+        command: { kind: "draft", draft },
+        after: "review",
+      },
+      "A proposed change",
+      [labels[key], "Both people will hear and confirm it again."],
+      displayTerm(key, value),
+    );
+  }
+  async function handleWords(raw: string) {
+    const words = raw.trim();
+    if (!words || working.current) return;
+    working.current = true;
+    setBusy(true);
+    setHeard(words);
+    setText("");
+    setNotice("");
+    setHistory((h) => [...h, { who: "You", text: words }].slice(-16));
+    try {
+      const intent = parseIntent(words, localDate()),
+        state = dialogRef.current,
+        answer = agentReply(words);
+      if (intent.kind === "pause") {
+        speech.stop();
+        say("Voice session stopped. You can start again whenever you like.");
+        return;
+      }
+      if (
+        state.kind === "review" &&
+        answer === "no" &&
+        !/cancel|रद्द/.test(words)
+      ) {
+        say(`What is the correct ${labels[state.key]}?`, {
+          kind: "change",
+          rowId: state.rowId,
+          key: state.key,
+        });
+        return;
+      }
+      if (intent.kind === "cancel") {
+        say(
+          tr(
+            "Cancelled. Nothing else was saved. What would you like to do?",
+            "रद्द कर दिया। और कुछ नहीं सहेजा गया। अब क्या करना है?",
+            "ರದ್ದುಮಾಡಲಾಗಿದೆ. ಬೇರೆ ಏನೂ ಉಳಿಸಿಲ್ಲ. ಮುಂದೆ ಏನು ಮಾಡಬೇಕು?",
+          ),
+        );
+        return;
+      }
+      if (intent.kind === "language") {
+        speech.stop();
+        setLanguage(intent.language);
+        setReply({ text: "", turn: 0 });
+        setDialog({ kind: "idle" });
+        setCard(null);
+        return;
+      }
+      if (intent.kind === "repeat") {
+        setReply((r) => ({ ...r, turn: r.turn + 1 }));
+        return;
+      }
+      if (intent.kind === "records") {
+        speech.stop();
+        onExplore();
+        return;
+      }
+      if (intent.kind === "signout") {
+        speech.stop();
+        await signout();
+        return;
+      }
+      if (intent.kind === "refresh") {
+        const connected = await refresh();
+        say(
+          connected
+            ? "Your latest records are ready. What would you like to do?"
+            : "I cannot reach your private records yet. Say reconnect to try again. No changes have been requested.",
+        );
+        return;
+      }
+      if (offline && !demo) {
+        say(
+          "I cannot reach your private records. Say reconnect, or use Explore records to investigate. I will not guess or save changes while disconnected.",
+        );
+        return;
+      }
+      if (intent.kind === "help") {
+        say(
+          "Try “I am not coming tomorrow”, “explain my pay”, “I received 5000”, “what needs my answer”, or “make a new promise”. I ask before saving changes. Say “cancel” to go back, “repeat”, or “stop listening”.",
+        );
+        return;
+      }
+      if (
+        demo &&
+        /^(?:switch to|act as|be) (?:the )?(worker|employer|kamla|mrs sharma)$/i.test(
+          words,
+        )
+      ) {
+        const role: Role = /employer|sharma/i.test(words)
+          ? "employer"
+          : "worker";
+        setDemoRole(role);
+        if (local.current) setRows(demoRows(local.current, role));
+        say(
+          `Demo switched to the ${role}'s side. Real accounts can only approve their own side.`,
+        );
+        return;
+      }
+      if (state.kind === "confirm") {
+        if (answer === "yes") {
+          await execute(state.action);
+          return;
+        }
+        if (answer === "no") {
+          say("Cancelled. Nothing else was saved.");
+          return;
+        }
+        if (intent.kind === "entry") {
+          await chooseRequest(intent, words);
+          return;
+        }
+        if (
+          state.action.kind === "command" &&
+          state.action.command.kind === "entry"
+        ) {
+          const cmd = state.action.command,
+            date = spokenDate(words, localDate()),
+            amount = cmd.type === "advance" ? spokenAmount(words) : undefined;
+          if (date !== undefined || amount !== undefined) {
+            await runRequest(
+              {
+                kind: "entry",
+                type: cmd.type,
+                date: date ?? cmd.date,
+                amount: amount ?? cmd.amount,
+                words: cmd.note,
+              },
+              words,
+              rowById(state.action.rowId),
+            );
+            return;
+          }
+        }
+        say(
+          "I have not saved this. Say a clear “yes” to confirm, or “cancel” to go back.",
+          state,
+          card,
+        );
+        return;
+      }
+      if (state.kind === "choose") {
+        const id = matchChoice(words, state.choices);
+        if (!id) {
+          say(
+            "I could not identify one choice. Say the name, first, second, or choose a button.",
+            state,
+            card,
+          );
+          return;
+        }
+        if (state.entryRow) {
+          const row = rowById(state.entryRow);
+          const e = row.payload.record!.entries.find((e) => e.id === id);
+          if (!e || e.status !== "pending")
+            throw Error(
+              "That entry is no longer waiting for an answer. Ask for the latest pending entries.",
+            );
+          prepareResponse(
+            row,
+            e,
+            state.intent.kind === "respond" ? state.intent.status : "confirmed",
+          );
+        } else await runRequest(state.intent, state.words, rowById(id));
+        return;
+      }
+      if (state.kind === "date") {
+        const date = spokenDate(words, localDate());
+        if (!date) {
+          say(
+            "I did not get a clear date. Say today, tomorrow, a weekday, or a full date.",
+            state,
+          );
+          return;
+        }
+        await runRequest(
+          { ...state.intent, date },
+          state.intent.words,
+          rowById(state.rowId),
+        );
+        return;
+      }
+      if (state.kind === "amount") {
+        const amount = spokenAmount(words);
+        const none = /^(nothing|none|zero|नहीं|कुछ नहीं|ಏನೂ ಇಲ್ಲ)$/i.test(words),
+          full = /^(all of it|full|everything|पूरा|पूरे)$/i.test(words);
+        if (amount === undefined && !none && !full) {
+          say("Say one amount in rupees, “all of it”, or “nothing”.", state);
+          return;
+        }
+        if (state.intent.kind === "entry")
+          await runRequest(
+            { ...state.intent, amount: amount ?? 0 },
+            state.intent.words,
+            rowById(state.rowId),
+          );
+        else
+          await runRequest(
+            {
+              kind: "payment",
+              amount: amount ?? 0,
+              status: none ? "none" : full ? "full" : "partial",
+            },
+            state.month ?? month,
+            rowById(state.rowId),
+          );
+        return;
+      }
+      if (state.kind === "invite") {
+        const username = words
+          .toLowerCase()
+          .trim()
+          .replace(/\s+underscore\s+/g, "_")
+          .replace(/\s+/g, "");
+        if (!/^[a-z0-9_]{3,40}$/.test(username) || username.endsWith("_demo")) {
+          say(
+            "Use your partner’s private username: letters, numbers and underscores. You can type it for accuracy.",
+            state,
+          );
+          setTyping(true);
+          return;
+        }
+        const row = rowById(state.rowId);
+        confirm(
+          `Invite the private username ${username}? Please check every letter before saying yes.`,
+          { kind: "invite", rowId: row.id, revision: row.revision, username },
+          "Check the username",
+          [username, "Only this account will be allowed to join."],
+        );
+        return;
+      }
+      if (state.kind === "effective") {
+        const effective = spokenMonth(words, "", localDate());
+        if (!effective || effective < localDate().slice(0, 7)) {
+          say(
+            "Choose this month or a future month. I will not apply a revision retroactively.",
+            state,
+          );
+          return;
+        }
+        const row = rowById(state.rowId);
+        confirm(
+          `Start this revision in ${readableMonth(effective)}? Both people still need to approve the terms.`,
+          {
+            kind: "command",
+            rowId: row.id,
+            revision: row.revision,
+            command: {
+              kind: "draft",
+              draft: {
+                ...row.payload.draft!,
+                effectiveFrom: effective + "-01",
+              },
+            },
+            after: "draft",
+          },
+          "Revision starts",
+          [readableMonth(effective)],
+        );
+        return;
+      }
+      if (state.kind === "deal") {
+        const row = rowById(state.rowId);
+        if (
+          /review current terms|read (?:them|it|these) back|continue/i.test(
+            words,
+          )
+        ) {
+          reviewNext(row);
+          return;
+        }
+        let extracted = extractConservative(words).terms;
+        try {
+          const result = demo
+            ? { terms: extracted }
+            : await api<{ terms: typeof extracted }>("/api/extract", {
+                text: words,
+              });
+          if (result.terms) extracted = result.terms;
+        } catch {
+          /* keyless fallback remains available */
+        }
+        if (Object.values(extracted).every((v) => v === null)) {
+          say(
+            "I did not hear a supported term clearly. Try “salary 6000, three paid leaves”, or open records for manual entry.",
+            state,
+          );
+          return;
+        }
+        const draft = dealProposal(
+          row.payload.draft!,
+          roleFor(row),
+          words,
+          extracted,
+        );
+        confirm(
+          "Here is what I understood. Save these as proposed terms, then hear each one back? Nothing is agreed yet.",
+          {
+            kind: "command",
+            rowId: row.id,
+            revision: row.revision,
+            command: { kind: "draft", draft },
+            after: "review",
+          },
+          "Proposed terms",
+          termKeys
+            .filter((k) => extracted[k] !== null)
+            .map((k) => `${labels[k]}: ${displayTerm(k, extracted[k])}`),
+        );
+        return;
+      }
+      if (state.kind === "change") {
+        await changeValue(rowById(state.rowId), state.key, words);
+        return;
+      }
+      if (state.kind === "review") {
+        const row = rowById(state.rowId),
+          d = row.payload.draft!,
+          role = roleFor(row);
+        if (row.revision !== state.revision) {
+          say(
+            "The promise changed. I will read the latest term before you confirm it.",
+          );
+          reviewNext(row);
+          return;
+        }
+        if (answer === "yes") {
+          const draft = {
+            ...d,
+            confirmations: {
+              ...d.confirmations,
+              [role]: {
+                ...d.confirmations[role],
+                [state.key]: { value: d.terms[state.key], at: now() },
+              },
+            },
+            heard: {
+              ...d.heard,
+              [role]: { ...d.heard[role], [state.key]: d.terms[state.key] },
+            },
+          };
+          reviewNext(await send(row, { kind: "draft", draft }));
+          return;
+        }
+        if (/^(change it|change this|no|नहीं|ಇಲ್ಲ)$/i.test(words)) {
+          say(
+            `What is the correct ${labels[state.key]}? This becomes a proposal, and both people must confirm again.`,
+            { kind: "change", rowId: row.id, key: state.key },
+          );
+          return;
+        }
+        await changeValue(row, state.key, words);
+        return;
+      }
+      if (state.kind === "final") {
+        const row = rowById(state.rowId),
+          d = row.payload.draft!,
+          role = roleFor(row);
+        if (row.revision !== state.revision) {
+          reviewNext(row);
+          return;
+        }
+        if (answer !== "yes") {
+          say(
+            "Your final agreement is not saved. Say yes to approve your own side, or cancel.",
+            state,
+            card,
+          );
+          return;
+        }
+        const updated = await send(row, {
+          kind: "draft",
+          draft: { ...d, final: { ...d.final, [role]: now() } },
+        });
+        if (
+          canSeal(
+            updated.payload.draft!.terms,
+            updated.payload.draft!.confirmations,
+            updated.payload.draft!.final,
+          )
+        ) {
+          const sealed = await send(updated, { kind: "seal" });
+          say(
+            "Both people have independently approved. Your shared promise is saved.",
+            { kind: "idle" },
+            {
+              title: "A promise, kept",
+              lines: [`With ${labelFor(sealed)}`],
+              tone: "success",
+            },
+          );
+        } else reviewNext(updated);
+        return;
+      }
+      if (intent.kind === "multiple") {
+        say(
+          "Let’s do one thing at a time. Tell me about the day off first, then the advance or extra work.",
+        );
+        return;
+      }
+      if (intent.kind === "new") {
+        confirm(
+          "Start a new shared promise? Each person will give their own consent and answers.",
+          { kind: "create" },
+          "A new promise",
+          ["Existing promises stay unchanged."],
+        );
+        return;
+      }
+      if (intent.kind === "income") {
+        const payments = reportedIncome(
+            rowsRef.current,
+            demo ? demoRole : undefined,
+          ),
+          total = payments.reduce((n, p) => n + p.amount, 0);
+        say(
+          `Your records contain ${currency(total)} reported as received across ${payments.length} payment reports. These are worker-reported amounts, not bank-verified payments.`,
+          { kind: "idle" },
+          {
+            title: "Reported income",
+            value: currency(total),
+            lines: payments
+              .slice(-5)
+              .map((p) => `${readableMonth(p.month)} · ${currency(p.amount)}`),
+            tone: "pay",
+          },
+        );
+        return;
+      }
+      if (intent.kind === "pending") {
+        const choices = rowsRef.current.flatMap((row) =>
+          (row.payload.record?.entries ?? [])
+            .filter(
+              (e) => e.status === "pending" && e.createdBy !== roleFor(row),
+            )
+            .map((e) => ({
+              id: row.id + "|" + e.id,
+              label: `${labelFor(row)} · ${entryLabel[e.type]} · ${e.date}`,
+            })),
+        );
+        if (!choices.length) {
+          say(
+            "There are no daily entries waiting for your answer. Say “continue my promise” to review an unfinished agreement.",
+          );
+          return;
+        }
+        say(
+          `${choices.length} ${choices.length === 1 ? "entry needs" : "entries need"} your answer. Open the relevant household by saying its name, or say “confirm the entry” or “dispute the entry”.`,
+          { kind: "idle" },
+          {
+            title: "Your answer matters",
+            lines: choices.slice(0, 5).map((c) => c.label),
+            tone: "waiting",
+          },
+        );
+        return;
+      }
+      if (
+        [
+          "entry",
+          "payment",
+          "pay",
+          "review",
+          "revise",
+          "respond",
+          "export",
+          "share",
+        ].includes(intent.kind)
+      ) {
+        await chooseRequest(intent, words);
+        return;
+      }
+      say(
+        tr(
+          "I can help with a day off, advances, extra work, pay, and your shared promise. Tell me one thing you want to do, or say “help”.",
+          "मैं छुट्टी, अग्रिम, अतिरिक्त काम, वेतन और वादे में मदद कर सकता हूँ। एक काम बताएँ या “मदद” कहें।",
+          "ರಜೆ, ಮುಂಗಡ, ಹೆಚ್ಚುವರಿ ಕೆಲಸ, ಸಂಬಳ ಮತ್ತು ಒಪ್ಪಂದದಲ್ಲಿ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ. ಒಂದು ಕೆಲಸ ಹೇಳಿ ಅಥವಾ “ಸಹಾಯ” ಹೇಳಿ.",
+        ),
+      );
+    } catch (e) {
+      await refresh();
+      say(
+        `${(e as Error).message} I could not confirm the result. Check the latest record before repeating a save.`,
+      );
+      setNotice(
+        "If a connection timed out, check your records before repeating a save.",
+      );
+    } finally {
+      working.current = false;
+      setBusy(false);
+    }
+  }
+  handler.current = (s) => void handleWords(s);
+  const waiting = rows.flatMap((r) =>
+    (r.payload.record?.entries ?? []).filter(
+      (e) => e.status === "pending" && e.createdBy !== roleFor(r),
+    ),
+  ).length;
+  const unfinished = rows.some((r) => r.payload.draft);
+  const examples =
+    language === "hi-IN"
+      ? ["कल छुट्टी चाहिए", "वेतन बताओ", "मदद"]
+      : language === "kn-IN"
+        ? ["ನಾಳೆ ರಜೆ ಬೇಕು", "ಎಷ್ಟು ಸಂಬಳ", "ಸಹಾಯ"]
+        : [
+            demo ? "Explain March pay" : "Explain my pay",
+            "I am not coming tomorrow",
+            unfinished ? "Continue my promise" : "Make a new promise",
+          ];
+  const confirming = ["confirm", "review", "final"].includes(dialog.kind);
+  const choices = dialog.kind === "choose" ? dialog.choices : [];
+  return (
+    <div className="voice-world">
+      <a className="skip-link" href="#voice-main">
+        Skip to conversation
+      </a>
+      <header className="voice-header">
+        <button
+          className="brand"
+          onClick={() => {
+            speech.stop();
+            say("");
+          }}
+          aria-label="Zubaan conversation home"
+        >
+          <span className="brand-mark">
+            <AudioLines size={23} />
+          </span>
+          <span>zubaan.</span>
+        </button>
+        <div className="voice-header-actions">
+          <label className="voice-language">
+            <span className="sr-only">Conversation language</span>
+            <select
+              value={language}
+              onChange={(e) => {
+                speech.stop();
+                setLanguage(e.target.value as Lang);
+                setDialog({ kind: "idle" });
+                setReply({ text: "", turn: 0 });
+                setCard(null);
+              }}
+            >
+              <option value="en-IN">English</option>
+              <option value="hi-IN">हिन्दी</option>
+              <option value="kn-IN">ಕನ್ನಡ</option>
+            </select>
+            <ChevronDown size={14} aria-hidden />
+          </label>
+          <button
+            className="voice-explore"
+            aria-label={c.explore}
+            onClick={() => {
+              speech.stop();
+              onExplore();
+            }}
+          >
+            <Compass size={18} aria-hidden />
+            <span>{c.explore}</span>
+            <ArrowUpRight size={15} aria-hidden />
+          </button>
+        </div>
+      </header>
+      <main id="voice-main" className="conversation-main">
+        <div className="voice-context">
+          <span className={`voice-context-dot ${offline ? "offline" : ""}`} />
+          {demo
+            ? "Fictional demo · practice safely"
+            : offline
+              ? "Cloud unavailable · changes need a connection"
+              : loading
+                ? "Connecting your private space…"
+                : "Your private space"}
+          <span className="voice-context-divider">/</span>
+          <span>
+            {demo
+              ? demoRole === "worker"
+                ? "Kamla"
+                : "Mrs Sharma"
+              : user!.name}
+          </span>
+        </div>
+        <section
+          className={`conversation-stage ${reply.text ? "has-reply" : ""}`}
+          aria-labelledby="conversation-heading"
+        >
+          <div className="conversation-intro">
+            <p className="eyebrow">
+              {reply.text
+                ? c.reply
+                : "A LITTLE LESS EFFORT. A LITTLE MORE CLARITY."}
+            </p>
+            <h1 id="conversation-heading">{reply.text ? c.next : c.welcome}</h1>
+            {!reply.text && <p>{c.hint}</p>}
+          </div>
+          <div
+            className={`agent-presence ${speech.phase} ${speech.enabled ? "engaged" : ""}`}
+          >
+            <span className="orb-ring ring-a" aria-hidden />
+            <span className="orb-ring ring-b" aria-hidden />
+            <button
+              className="voice-orb"
+              disabled={busy}
+              onClick={() => {
+                if (speech.enabled) speech.stop();
+                else {
+                  speech.start();
+                  if (!speech.supported) setTyping(true);
+                }
+              }}
+              aria-label={speech.enabled ? c.stop : c.speak}
+              aria-pressed={speech.enabled}
+            >
+              {busy ? (
+                <Loader2 className="spin" size={40} aria-hidden />
+              ) : speech.enabled ? (
+                <Square size={31} aria-hidden />
+              ) : (
+                <Mic size={43} strokeWidth={1.5} aria-hidden />
+              )}
+              <span className="orb-glint" aria-hidden />
+            </button>
+            <div className="presence-caption" role="status">
+              {busy
+                ? c.thinking
+                : speech.phase === "listening"
+                  ? c.listening
+                  : speech.phase === "speaking"
+                    ? c.speaking
+                    : speech.enabled
+                      ? "Ready for your next answer"
+                      : c.speak}
+            </div>
+          </div>
+          {(heard || speech.interim) && (
+            <p className="heard-line">
+              <span>{speech.interim ? c.listening : c.heard}</span> “
+              {speech.interim || heard}”
+            </p>
+          )}
+          {reply.text && (
+            <div className="agent-answer" aria-live="polite">
+              <p>{reply.text}</p>
+              <button
+                className="answer-listen"
+                aria-label="Hear this reply"
+                onClick={() => speak(reply.text, language, setNotice)}
+              >
+                <Volume2 size={18} aria-hidden />
+              </button>
+            </div>
+          )}
+          {card && (
+            <section
+              className={`agent-result ${card.tone ?? ""}`}
+              aria-label={card.title}
+            >
+              <div className="agent-result-heading">
+                {card.tone === "pay" ? (
+                  <Wallet size={19} aria-hidden />
+                ) : card.tone === "success" ? (
+                  <Check size={19} aria-hidden />
+                ) : (
+                  <ShieldCheck size={19} aria-hidden />
+                )}
+                <h2>{card.title}</h2>
+                {selected && (
+                  <span>
+                    {rows.find((r) => r.id === selected)
+                      ? labelFor(rowById(selected))
+                      : ""}
+                  </span>
+                )}
+              </div>
+              {card.value && (
+                <strong className="agent-result-value">{card.value}</strong>
+              )}
+              {card.lines && (
+                <ul>
+                  {card.lines.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+              )}
+              {card.link && (
+                <div className="agent-link">
+                  <label>
+                    Private link
+                    <input
+                      value={card.link}
+                      readOnly
+                      onFocus={(e) => e.target.select()}
+                    />
+                  </label>
+                  <button
+                    className="btn secondary"
+                    onClick={() =>
+                      void navigator.clipboard
+                        .writeText(card.link!)
+                        .then(() =>
+                          setNotice(
+                            "Link copied. Share it only with the intended person.",
+                          ),
+                        )
+                        .catch(() =>
+                          setNotice("Select the link and copy it manually."),
+                        )
+                    }
+                  >
+                    <Copy size={17} aria-hidden />
+                    Copy link
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+          {choices.length > 0 && (
+            <div className="agent-choices">
+              {choices.map((choice, i) => (
+                <button
+                  key={choice.id}
+                  onClick={() => void handleWords(String(i + 1))}
+                  disabled={busy}
+                >
+                  <span>{String(i + 1).padStart(2, "0")}</span>
+                  {choice.label}
+                  <ArrowRight size={17} aria-hidden />
+                </button>
+              ))}
+            </div>
+          )}
+          {confirming && (
+            <div className="agent-confirm">
+              <button
+                className="btn primary"
+                disabled={busy}
+                onClick={() => void handleWords("yes")}
+              >
+                <Check size={18} aria-hidden />
+                {c.yes}
+              </button>
+              <button
+                className="btn secondary"
+                disabled={busy}
+                onClick={() => void handleWords("cancel")}
+              >
+                <X size={18} aria-hidden />
+                {c.cancel}
+              </button>
+              {dialog.kind === "review" && (
+                <button
+                  className="text-button"
+                  disabled={busy}
+                  onClick={() => void handleWords("change it")}
+                >
+                  Change this value
+                </button>
+              )}
+            </div>
+          )}
+          {!reply.text && (
+            <div className="voice-examples">
+              <p>{c.example}</p>
+              <div>
+                {examples.map((example) => (
+                  <button
+                    key={example}
+                    disabled={busy || loading}
+                    onClick={() => void handleWords(example)}
+                  >
+                    <span>“{example}”</span>
+                    <ArrowUpRight size={14} aria-hidden />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="voice-input-options">
+            <button
+              onClick={() => setTyping((t) => !t)}
+              className="text-button"
+              aria-expanded={typing}
+              aria-controls="agent-text-input"
+            >
+              <Keyboard size={17} aria-hidden />
+              {typing ? "Hide keyboard" : c.keyboard}
+            </button>
+            {reply.text && (
+              <button
+                className="text-button"
+                onClick={() => {
+                  speech.stop();
+                  setDialog({ kind: "idle" });
+                  setCard(null);
+                  setReply({ text: "", turn: 0 });
+                  setHeard("");
+                }}
+              >
+                <ArrowLeft size={16} aria-hidden />
+                Start another request
+              </button>
+            )}
+          </div>
+          {typing && (
+            <form
+              id="agent-text-input"
+              className="agent-composer"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleWords(text);
+              }}
+            >
+              <label className="sr-only" htmlFor="agent-request">
+                Your request to Zubaan
+              </label>
+              <input
+                id="agent-request"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                maxLength={2000}
+                placeholder={c.placeholder}
+                autoComplete="off"
+              />
+              <button
+                aria-label="Send request"
+                disabled={busy || !text.trim() || loading}
+              >
+                <ArrowUp size={21} aria-hidden />
+              </button>
+            </form>
+          )}
+          {(speech.notice || notice) && (
+            <p className="agent-notice" role="status">
+              {notice || speech.notice}
+            </p>
+          )}
+        </section>
+        <section className="voice-priorities" aria-label="What matters now">
+          {waiting > 0 ? (
+            <button onClick={() => void handleWords("what needs my answer")}>
+              <span className="priority-symbol">
+                <MessageCircle size={20} aria-hidden />
+              </span>
+              <span>
+                <strong>
+                  {waiting} {waiting === 1 ? "answer needs" : "answers need"}{" "}
+                  your voice
+                </strong>
+                <small>Hear what your partner has asked you to check.</small>
+              </span>
+              <ArrowRight size={19} aria-hidden />
+            </button>
+          ) : unfinished ? (
+            <button onClick={() => void handleWords("continue my promise")}>
+              <span className="priority-symbol">
+                <AudioLines size={20} aria-hidden />
+              </span>
+              <span>
+                <strong>Your promise is waiting</strong>
+                <small>Pick up where you left off, one answer at a time.</small>
+              </span>
+              <ArrowRight size={19} aria-hidden />
+            </button>
+          ) : (
+            <div>
+              <span className="priority-symbol">
+                <ShieldCheck size={20} aria-hidden />
+              </span>
+              <span>
+                <strong>No answers waiting on you</strong>
+                <small>
+                  {rows.length
+                    ? `${rows.length} shared ${rows.length === 1 ? "promise" : "promises"}, close at hand.`
+                    : "Your first promise starts with a conversation."}
+                </small>
+              </span>
+              <button
+                className="text-button"
+                onClick={() => {
+                  speech.stop();
+                  onExplore();
+                }}
+              >
+                View records
+                <ArrowUpRight size={15} aria-hidden />
+              </button>
+            </div>
+          )}
+        </section>
+      </main>
+      <footer className="voice-footer">
+        <p>
+          <ShieldCheck size={14} aria-hidden />
+          {c.privacy}
+        </p>
+        <details>
+          <summary>
+            {c.details}
+            <ChevronDown size={14} aria-hidden />
+          </summary>
+          <div className="voice-details">
+            <h3>A conversation, with you in control.</h3>
+            <p>
+              After you start voice mode, Zubaan reads a reply and listens for
+              your next answer. Browser speech may process audio through your
+              browser’s provider. These voice requests are transcribed; no
+              original audio clips are saved by this conversation. Recognition
+              and installed playback voices vary by browser. The same actions
+              work by typing or tapping.
+            </p>
+            <p>
+              Private passwords stay in the sign-in screen. Zubaan never asks
+              you to speak your password. Your partner always gives their own
+              approvals. A shared record, not a legal contract.
+            </p>
+            {demo && (
+              <label>
+                Practice side
+                <select
+                  value={demoRole}
+                  onChange={(e) => {
+                    speech.stop();
+                    const role = e.target.value as Role;
+                    setDemoRole(role);
+                    setRows(demoRows(local.current!, role));
+                    say("");
+                  }}
+                >
+                  <option value="worker">Kamla · worker</option>
+                  <option value="employer">Mrs Sharma · employer</option>
+                </select>
+              </label>
+            )}
+            <h3>Recent conversation · this session only</h3>
+            {history.length ? (
+              history.map((line, i) => (
+                <p key={i}>
+                  <strong>{line.who}: </strong>
+                  {line.text}
+                </p>
+              ))
+            ) : (
+              <p>Your requests will appear here.</p>
+            )}
+            <button
+              className="btn secondary"
+              onClick={() => {
+                speech.stop();
+                void signout().catch(() =>
+                  setNotice("Reconnect to sign out safely, then try again."),
+                );
+              }}
+            >
+              <LogOut size={16} aria-hidden />
+              Sign out
+            </button>
+            {offline && (
+              <button className="btn secondary" onClick={() => void refresh()}>
+                <RefreshCw size={16} aria-hidden />
+                Reconnect
+              </button>
+            )}
+          </div>
+        </details>
+      </footer>
+    </div>
+  );
+}

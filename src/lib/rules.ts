@@ -95,12 +95,15 @@ export function changeTerm(
   key: keyof Terms,
   value: TermValue,
 ) {
+  const confirmations: Confirmations = {
+    worker: { ...c.worker },
+    employer: { ...c.employer },
+  };
+  delete confirmations.worker[key];
+  delete confirmations.employer[key];
   return {
     terms: { ...terms, [key]: value },
-    confirmations: {
-      worker: { ...c.worker, [key]: undefined },
-      employer: { ...c.employer, [key]: undefined },
-    } as Confirmations,
+    confirmations,
     final: { worker: "", employer: "" },
   };
 }
