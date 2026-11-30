@@ -1,4 +1,4 @@
-> Historical review of the initial prototype. The implemented account security, cloud storage and current deployment are documented in [the upgrade review](UPGRADE-REVIEW.md) and [deployment status](DEPLOYMENT.md).
+> Historical review of the initial prototype. The implemented account security, cloud storage and current deployment are documented in [the upgrade review](UPGRADE-REVIEW.md) and [deployment status](../DEPLOYMENT.md).
 
 # Product reading and implementation decisions
 

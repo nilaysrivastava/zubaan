@@ -35,11 +35,49 @@ export function normaliseNumbers(input: string) {
     ಎರಡು: "2",
     ಮೂರು: "3",
     ನಾಲ್ಕು: "4",
+    // Romanized Hindi/Hinglish and Kannada number words, as speech-to-text often returns them.
+    ek: "1",
+    paanch: "5",
+    panch: "5",
+    chhe: "6",
+    chhah: "6",
+    saat: "7",
+    aath: "8",
+    nau: "9",
+    das: "10",
+    bees: "20",
+    pachaas: "50",
+    pachas: "50",
+    ondu: "1",
+    aidu: "5",
+    aaru: "6",
+    hattu: "10",
+    एक: "1",
+    दो: "2",
+    तीन: "3",
+    चार: "4",
+    पांच: "5",
+    पाँच: "5",
+    छह: "6",
+    सात: "7",
+    आठ: "8",
+    नौ: "9",
+    दस: "10",
   };
   for (const [a, b] of Object.entries(phrases).sort(
     (a, b) => b[0].length - a[0].length,
   ))
     s = s.replace(new RegExp(`(?<![\\p{L}])${a}(?![\\p{L}])`, "gu"), b);
+  // "5 hazaar 8 sau" → 5800, "2 sau" → 200 (Hindi/Kannada multipliers).
+  s = s
+    .replace(
+      /(\d+(?:\.\d+)?)\s*(?:hazaar|hazar|hajar|हज़ार|हजार|saavira|savira|ಸಾವಿರ|thousand)(?:\s*(?:and\s*)?(\d+)\s*(?:sau|सौ|nooru|ನೂರು|hundred))?(?![\p{L}])/gu,
+      (_, n, m) => String(Number(n) * 1000 + (m ? Number(m) * 100 : 0)),
+    )
+    .replace(
+      /(\d+)\s*(?:sau|सौ|nooru|ನೂರು|hundred)(?![\p{L}])/gu,
+      (_, n) => String(Number(n) * 100),
+    );
   return s
     .replace(/(\d),(?=\d{3})/g, "$1")
     .replace(/(\d+(?:\.\d+)?)\s*k\b/g, (_, n) => String(Number(n) * 1000));

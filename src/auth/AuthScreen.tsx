@@ -119,13 +119,59 @@ export default function AuthScreen() {
           Built for the way India makes a promise
         </div>
         <div className="auth-form-wrap">
-          <span className="eyebrow">
-            <LeafMark />
-            YOUR WORD HAS A HOME
-          </span>
-          <h2>
+          <section className="demo-first" aria-labelledby="demo-first-title">
+            <span className="eyebrow">
+              <PlayCircle size={14} />
+              NO SIGN-UP · TRY IT IN 10 SECONDS
+            </span>
+            <h2 id="demo-first-title">
+              Just speak. <span lang="hi">हिन्दी</span>,{" "}
+              <span lang="kn">ಕನ್ನಡ</span> or English.
+            </h2>
+            <p>
+              Pick a side of a fictional household agreement and talk to
+              Zubaan. Try “kal main nahi aaungi” or “मार्च की तनख्वाह बताओ”.
+            </p>
+            <div className="demo-first-actions">
+              {demoAccounts.map((a) => (
+                <button
+                  key={a.email}
+                  disabled={busy}
+                  className={`demo-first-btn ${a.role}`}
+                  onClick={() => {
+                    setError("");
+                    void auth
+                      .login(a.email, a.password)
+                      .catch((e) => setError(e.message));
+                  }}
+                >
+                  <span className={`avatar small ${a.role}`}>{a.name[0]}</span>
+                  <span>
+                    <strong>Talk as {a.name}</strong>
+                    <small>
+                      {a.role === "worker" ? "Worker" : "Employer"} ·{" "}
+                      {languages.find((l) => l.code === a.language)?.native}
+                    </small>
+                  </span>
+                  <Mic size={20} />
+                </button>
+              ))}
+            </div>
+            <details className="demo-credentials">
+              <summary>Demo usernames and password</summary>
+              {demoAccounts.map((a) => (
+                <p key={a.email}>
+                  {a.name}: <code>{a.email}</code> / <code>{a.password}</code>
+                </p>
+              ))}
+            </details>
+          </section>
+          <div className="auth-divider">
+            <span>Have a private account?</span>
+          </div>
+          <h2 className="auth-signin-title">
             {mode === "login"
-              ? "Come in. Keep your word."
+              ? "Sign in to your space"
               : "A better beginning, together."}
           </h2>
           <p>
@@ -279,46 +325,6 @@ export default function AuthScreen() {
                   : "Create my account"}
             </button>
           </form>
-          <section className="demo-login">
-            <div className="section-title">
-              <span className="eyebrow">
-                <PlayCircle size={16} />
-                JUST EXPLORING?
-              </span>
-              <span className="badge amber">Isolated demo</span>
-            </div>
-            <p>
-              Try both sides of the promise. These public demo credentials open
-              fictional data only.
-            </p>
-            {demoAccounts.map((a) => (
-              <div className="demo-account" key={a.email}>
-                <span className={`avatar small ${a.role}`}>{a.name[0]}</span>
-                <div>
-                  <strong>
-                    {a.name} <small>{a.role}</small>
-                  </strong>
-                  <code>{a.email}</code>
-                  <span>
-                    Password: <code>{a.password}</code>
-                  </span>
-                </div>
-                <button
-                  disabled={busy}
-                  aria-label={`Use ${a.name}'s demo account`}
-                  className="btn secondary"
-                  onClick={() => {
-                    setError("");
-                    void auth
-                      .login(a.email, a.password)
-                      .catch((e) => setError(e.message));
-                  }}
-                >
-                  Try voice demo
-                </button>
-              </div>
-            ))}
-          </section>
           <div className="auth-trust">
             <ShieldCheck size={15} />
             <span>Private records. Equal voices. No payment transfers.</span>
@@ -336,7 +342,4 @@ export default function AuthScreen() {
       </section>
     </div>
   );
-}
-function LeafMark() {
-  return <ShieldCheck size={14} />;
 }

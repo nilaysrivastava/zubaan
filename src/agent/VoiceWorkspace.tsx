@@ -51,7 +51,7 @@ import {
   type TermKey,
 } from "../lib/types";
 import { extractConservative } from "../lib/extract";
-import { summary } from "../lib/language";
+import { summary, detectLanguage } from "../lib/language";
 import { speak } from "../components/VoiceInput";
 import {
   agentReply,
@@ -204,6 +204,20 @@ const readableMonth = (month: string) =>
     month: "long",
     year: "numeric",
   });
+const demoAiKey = "zubaan.demo-ai-off";
+function demoAiOptedOut() {
+  try {
+    return localStorage.getItem(demoAiKey) === "1";
+  } catch {
+    return false;
+  }
+}
+function rememberDemoAi(on: boolean) {
+  try {
+    if (on) localStorage.removeItem(demoAiKey);
+    else localStorage.setItem(demoAiKey, "1");
+  } catch {}
+}
 export default function VoiceWorkspace({
   onExplore,
   active = true,
@@ -262,7 +276,12 @@ export default function VoiceWorkspace({
     let alive = true;
     api<AiCapabilities>("/api/ai/config")
       .then((v) => {
-        if (alive) setAiConfig(v);
+        if (!alive) return;
+        setAiConfig(v);
+        // The public demo holds only fictional records, so it starts with the
+        // smarter voice on (clearly labelled, one tap to turn off). Private
+        // accounts stay opt-in.
+        if (demo && v.understanding && !demoAiOptedOut()) setCloudAi(true);
       })
       .catch(() => {});
     return () => {
@@ -298,8 +317,34 @@ export default function VoiceWorkspace({
     if (preferencesRequest > 0) setPreferences(true);
   }, [preferencesRequest]);
   const c = copy[language];
+  // Handlers read the live language so a reply follows a switch made earlier in the same turn.
+  const languageRef = useRef(language);
+  languageRef.current = language;
+  const autoLanguage = useRef(true);
   const tr = (en: string, hi: string, kn: string) =>
-    language === "hi-IN" ? hi : language === "kn-IN" ? kn : en;
+    languageRef.current === "hi-IN"
+      ? hi
+      : languageRef.current === "kn-IN"
+        ? kn
+        : en;
+  const entryName = (type: Entry["type"]) =>
+    ({
+      leave: tr("Day off", "छुट्टी", "ರಜೆ"),
+      half_day: tr("Half-day leave", "आधे दिन की छुट्टी", "ಅರ್ಧ ದಿನದ ರಜೆ"),
+      extra_work: tr("Extra work", "अतिरिक्त काम", "ಹೆಚ್ಚುವರಿ ಕೆಲಸ"),
+      advance: tr("Advance", "एडवांस", "ಮುಂಗಡ"),
+    })[type];
+  const dateIn = (date: string) =>
+    new Date(date + "T12:00:00").toLocaleDateString(languageRef.current, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  const monthIn = (month: string) =>
+    new Date(month + "-02T12:00:00").toLocaleDateString(languageRef.current, {
+      month: "long",
+      year: "numeric",
+    });
   const roleFor = (row: AgentRow) => (demo ? demoRole : row.actorRole);
   const labelFor = (row: AgentRow) => {
     const people = row.payload.record?.people ?? row.payload.draft!.people;
@@ -327,7 +372,8 @@ export default function VoiceWorkspace({
     setReply({ text: message, turn: sequence, ready: !phrase });
     setDialog(next);
     setCard(nextCard);
-    setHistory((h) => [...h, { who: "Zubaan", text: message }].slice(-16));
+    if (message)
+      setHistory((h) => [...h, { who: "Zubaan", text: message }].slice(-16));
     if (phrase) {
       const names = rowsRef.current.flatMap((r) =>
         Object.values(r.payload.record?.people ?? r.payload.draft!.people).map(
@@ -342,7 +388,7 @@ export default function VoiceWorkspace({
       api<{ reply: string }>("/api/ai/reply", {
         text: masked.text,
         question,
-        language,
+        language: languageRef.current,
         aiConsent: true,
       })
         .then((result) => {
@@ -616,7 +662,7 @@ export default function VoiceWorkspace({
     }
     const v = p.versions.at(-1)!;
     say(
-      summary(v.terms, language),
+      summary(v.terms, languageRef.current),
       { kind: "idle" },
       {
         title: `Your promise with ${labelFor(row)}`,
@@ -789,7 +835,11 @@ export default function VoiceWorkspace({
       say(
         pay.due === null
           ? `I cannot calculate pay yet. ${"Monthly pay is not agreed."} Both people need to agree the missing rules.`
-          : `For ${readableMonth(workMonth)}, the undisputed amount is ${currency(pay.due)}. ${pay.excluded.length ? "This remains provisional: pending and disputed entries are left out." : "Every change uses the rules you both agreed."}`,
+          : tr(
+              `For ${readableMonth(workMonth)}, the undisputed amount is ${currency(pay.due)}. ${pay.excluded.length ? "This remains provisional: pending and disputed entries are left out." : "Every change uses the rules you both agreed."}`,
+              `${monthIn(workMonth)} के लिए बिना विवाद की रकम ${currency(pay.due)} है। ${pay.excluded.length ? "यह अभी अस्थायी है: बाकी और विवादित दिन इसमें नहीं जोड़े गए।" : "हर बदलाव आप दोनों के तय नियमों से है।"}`,
+              `${monthIn(workMonth)} ತಿಂಗಳಿಗೆ ವಿವಾದವಿಲ್ಲದ ಮೊತ್ತ ${currency(pay.due)}. ${pay.excluded.length ? "ಇದು ಇನ್ನೂ ತಾತ್ಕಾಲಿಕ: ಬಾಕಿ ಮತ್ತು ವಿವಾದಿತ ದಿನಗಳನ್ನು ಸೇರಿಸಿಲ್ಲ." : "ಪ್ರತಿ ಬದಲಾವಣೆ ನೀವಿಬ್ಬರೂ ಒಪ್ಪಿದ ನಿಯಮಗಳಂತೆ."}`,
+            ),
         { kind: "idle" },
         {
           title: `${readableMonth(workMonth)} · ${labelFor(row)}`,
@@ -805,13 +855,23 @@ export default function VoiceWorkspace({
     if (intent.kind === "entry") {
       if (!intent.date) {
         say(
-          "Which day? Say “today”, “tomorrow”, a weekday, or a date like 2026-12-02. I won’t assume a date.",
+          tr(
+            "Which day? Say “today”, “tomorrow”, a weekday, or a date like 2026-12-02. I won’t assume a date.",
+            "कौन सा दिन? “आज”, “परसों” या 2026-12-02 जैसी तारीख बोलिए। मैं खुद से तारीख नहीं मानूँगा।",
+            "ಯಾವ ದಿನ? “ಇಂದು”, “ನಾಳೆ”, “ನಾಡಿದ್ದು” ಅಥವಾ 2026-12-02 ರಂತಹ ದಿನಾಂಕ ಹೇಳಿ. ನಾನು ದಿನಾಂಕವನ್ನು ಊಹಿಸುವುದಿಲ್ಲ.",
+          ),
           { kind: "date", rowId: row.id, intent },
         );
         return;
       }
       if (intent.type === "advance" && (!intent.amount || intent.amount <= 0)) {
-        say("How much was the advance? Say the amount in rupees.", {
+        say(
+          tr(
+            "How much was the advance? Say the amount in rupees.",
+            "एडवांस कितना था? रकम रुपयों में बोलिए।",
+            "ಮುಂಗಡ ಎಷ್ಟು? ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಯಲ್ಲಿ ಹೇಳಿ.",
+          ),
+          {
           kind: "amount",
           rowId: row.id,
           intent,
@@ -819,7 +879,11 @@ export default function VoiceWorkspace({
         return;
       }
       confirm(
-        `${entryLabel[intent.type]}, ${readableDate(intent.date)}, with ${labelFor(row)}${intent.type === "advance" ? `, ${currency(intent.amount!)}` : ""}. Save this for your partner to confirm?`,
+        tr(
+          `${entryName(intent.type)}, ${dateIn(intent.date)}, with ${labelFor(row)}${intent.type === "advance" ? `, ${currency(intent.amount!)}` : ""}. Save this for your partner to confirm?`,
+          `${entryName(intent.type)}, ${dateIn(intent.date)}, ${labelFor(row)} के साथ${intent.type === "advance" ? `, ${currency(intent.amount!)}` : ""}। क्या इसे सहेजूँ ताकि ${labelFor(row)} पक्का कर सकें?`,
+          `${entryName(intent.type)}, ${dateIn(intent.date)}, ${labelFor(row)} ಅವರೊಂದಿಗೆ${intent.type === "advance" ? `, ${currency(intent.amount!)}` : ""}. ${labelFor(row)} ಖಚಿತಪಡಿಸಲು ಇದನ್ನು ಉಳಿಸಲೇ?`,
+        ),
         {
           kind: "command",
           rowId: row.id,
@@ -832,11 +896,19 @@ export default function VoiceWorkspace({
             note: intent.words.slice(0, 1000),
           },
         },
-        entryLabel[intent.type],
+        entryName(intent.type),
         [
-          readableDate(intent.date),
-          `With ${labelFor(row)}`,
-          "Pending until your partner responds",
+          dateIn(intent.date),
+          tr(
+            `With ${labelFor(row)}`,
+            `${labelFor(row)} के साथ`,
+            `${labelFor(row)} ಅವರೊಂದಿಗೆ`,
+          ),
+          tr(
+            "Pending until your partner responds",
+            "दूसरे व्यक्ति के जवाब तक बाकी",
+            "ಇನ್ನೊಬ್ಬರು ಉತ್ತರಿಸುವವರೆಗೆ ಬಾಕಿ",
+          ),
         ],
         intent.type === "advance" ? currency(intent.amount!) : undefined,
       );
@@ -988,7 +1060,7 @@ export default function VoiceWorkspace({
         d.role = demoRole;
         d.people[demoRole] = {
           name: demoRole === "worker" ? "Kamla" : "Mrs Sharma",
-          language,
+          language: languageRef.current,
         };
         d.people[demoRole === "worker" ? "employer" : "worker"].name =
           demoRole === "worker" ? "Mrs Sharma" : "Kamla";
@@ -1008,7 +1080,7 @@ export default function VoiceWorkspace({
         row = await api<AgentRow>("/api/cloud", {
           role: user!.role,
           name: user!.name,
-          language,
+          language: languageRef.current,
         });
         publish(row);
       }
@@ -1047,12 +1119,28 @@ export default function VoiceWorkspace({
       const result = commandOutcome(updated, completedCommand);
       say(
         action.command.kind === "seal"
-          ? "Your shared promise is saved. Both people independently approved it."
+          ? tr(
+              "Your shared promise is saved. Both people independently approved it.",
+              "आपका साझा वादा सहेज लिया गया। दोनों ने अलग-अलग मंज़ूरी दी है।",
+              "ನಿಮ್ಮ ಹಂಚಿದ ಒಪ್ಪಂದ ಉಳಿಸಲಾಗಿದೆ. ಇಬ್ಬರೂ ಪ್ರತ್ಯೇಕವಾಗಿ ಒಪ್ಪಿದ್ದಾರೆ.",
+            )
           : action.command.kind === "entry"
-            ? "Saved as pending. Your partner must respond before this changes pay."
+            ? tr(
+                "Saved as pending. Your partner must respond before this changes pay.",
+                "बाकी के रूप में सहेज लिया। दूसरे व्यक्ति के जवाब के बाद ही यह तनख्वाह पर असर डालेगा।",
+                "ಬಾಕಿ ಎಂದು ಉಳಿಸಲಾಗಿದೆ. ಇನ್ನೊಬ್ಬರು ಉತ್ತರಿಸಿದ ನಂತರವೇ ಇದು ಸಂಬಳದ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರುತ್ತದೆ.",
+              )
             : action.command.kind === "respond"
-              ? "Your answer is saved in the shared record."
-              : "Your payment report is saved. No money was transferred.",
+              ? tr(
+                  "Your answer is saved in the shared record.",
+                  "आपका जवाब साझा रिकॉर्ड में सहेज लिया गया।",
+                  "ನಿಮ್ಮ ಉತ್ತರ ಹಂಚಿದ ದಾಖಲೆಯಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.",
+                )
+              : tr(
+                  "Your payment report is saved. No money was transferred.",
+                  "आपकी भुगतान जानकारी सहेज ली गई। कोई पैसा भेजा नहीं गया।",
+                  "ನಿಮ್ಮ ಪಾವತಿ ವರದಿ ಉಳಿಸಲಾಗಿದೆ. ಯಾವುದೇ ಹಣ ವರ್ಗಾಯಿಸಿಲ್ಲ.",
+                ),
         { kind: "idle" },
         {
           title: result?.title ?? "Saved",
@@ -1207,6 +1295,19 @@ export default function VoiceWorkspace({
     setHistory((h) => [...h, { who: "You", text: words }].slice(-16));
     try {
       let intent = parseIntent(words, localDate());
+      // Reply in the language the person actually used (script or romanized words),
+      // unless they picked one explicitly. Short yes/no answers never switch.
+      const spoken = detectLanguage(words);
+      if (
+        autoLanguage.current &&
+        spoken &&
+        spoken !== languageRef.current &&
+        intent.kind !== "language" &&
+        agentReply(words) === "unknown"
+      ) {
+        languageRef.current = spoken;
+        setLanguage(spoken);
+      }
       const state = dialogRef.current,
         answer = agentReply(words);
       let understood: AiUnderstanding | null = null;
@@ -1219,7 +1320,7 @@ export default function VoiceWorkspace({
           understood = await api<AiUnderstanding>("/api/ai/understand", {
             text: words,
             today: localDate(),
-            language,
+            language: languageRef.current,
             aiConsent: true,
             context: {
               kind: state.kind,
@@ -1267,6 +1368,8 @@ export default function VoiceWorkspace({
       }
       if (intent.kind === "language") {
         speech.stop();
+        autoLanguage.current = false;
+        languageRef.current = intent.language;
         setLanguage(intent.language);
         setReply({ text: "", turn: 0 });
         setDialog({ kind: "idle" });
@@ -2209,7 +2312,7 @@ export default function VoiceWorkspace({
           <span>
             <ShieldCheck size={14} />
             {cloudAi
-              ? "Groq voice enabled"
+              ? "Smarter voice on · audio and requests go to Groq AI"
               : "Microphone off until you start"}{" "}
             ·{" "}
             {language === "en-IN"
@@ -2217,6 +2320,22 @@ export default function VoiceWorkspace({
               : language === "hi-IN"
                 ? "हिन्दी"
                 : "ಕನ್ನಡ"}
+            {cloudAi && (
+              <>
+                {" · "}
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    speech.stop();
+                    setCloudAi(false);
+                    if (demo) rememberDemoAi(false);
+                  }}
+                >
+                  Turn off
+                </button>
+              </>
+            )}
           </span>
           <details>
             <summary>
@@ -2304,6 +2423,7 @@ export default function VoiceWorkspace({
                 value={language}
                 onChange={(e) => {
                   speech.stop();
+                  autoLanguage.current = false;
                   setLanguage(e.target.value as Lang);
                 }}
               >
@@ -2321,6 +2441,7 @@ export default function VoiceWorkspace({
                     onChange={(e) => {
                       speech.stop();
                       setCloudAi(e.target.checked);
+                      if (demo) rememberDemoAi(e.target.checked);
                     }}
                   />
                   Use smarter cloud voice · {aiConfig.provider}
