@@ -446,26 +446,65 @@ body[data-scene="7"] .layer.l0 .far { fill: #f6d2a6; opacity: .3; }
 @keyframes sunbreath { 0%, 100% { opacity: .04; } 50% { opacity: .1; } }
 
 /* ---------------- nightfall and whimsy (night.js) ---------------- */
-/* a moonlit monsoon night through the first six places; daybreak arrives at the waterfall */
-.sky { background: radial-gradient(120% 80% at 78% 12%, #26405a 0%, #0f2230 38%, #071510 70%, #030a07 100%); }
-body[data-scene="1"] .sky { background: radial-gradient(120% 80% at 70% 14%, #243e57 0%, #0e2230 38%, #08170f 70%, #030a07 100%); }
-body[data-scene="2"] .sky { background: radial-gradient(120% 80% at 66% 12%, #2a4560 0%, #102536 40%, #091a12 72%, #040b08 100%); }
-body[data-scene="3"] .sky { background: radial-gradient(120% 80% at 72% 10%, #2e4c66 0%, #12283a 40%, #0a1d14 72%, #040b08 100%); }
-body[data-scene="4"] .sky { background: radial-gradient(120% 80% at 70% 16%, #2c4258 0%, #122535 40%, #0b1c13 72%, #040b08 100%); }
-body[data-scene="5"] .sky { background: radial-gradient(120% 80% at 60% 18%, #34405a 0%, #182638 40%, #0e1c14 72%, #050c08 100%); }
 .night-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .night-front { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 46; pointer-events: none; }
 html:not(.motion) .night-sky, html:not(.motion) .night-front, html.lite .night-sky, html.lite .night-front { display: none; }
 /* moonlight: cooler rays at night, warm again at daybreak */
-body:not([data-scene="6"]):not([data-scene="7"]) .rays i { background: linear-gradient(180deg, #dbeaff55, #dbeaff12 60%, transparent); }
+
 /* the elephant lifts its trunk and showers its back */
 .elephant.spray .trunk-sway { animation: trunkup 2.6s ease-in-out both; }
 @keyframes trunkup { 0% { transform: rotate(0); } 25%, 70% { transform: rotate(-150deg); } 100% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .night-sky, .night-front { display: none; } }
-/* golden dusk at the banyan gate: the sun falling through the forest */
-.sky { background: radial-gradient(110% 75% at 74% 30%, #f3b765 0%, #d9824a 16%, #7a5a3a 34%, #23331f 58%, #08130c 100%); }
-body:not([data-scene]) .rays i, body[data-scene="0"] .rays i { background: linear-gradient(180deg, #ffd38aa0, #ffb85c26 60%, transparent); filter: blur(14px); }
-body:not([data-scene]) .rays, body[data-scene="0"] .rays { opacity: .85; }
-body[data-scene="0"] .layer .rim { stroke: #ffd59a; opacity: .5; }
 .tiger.real .rim { stroke: #ffe0a8; stroke-width: 2.4; opacity: .55; fill: none; }
 .tiger.real { filter: drop-shadow(0 0 16px #ffb85c55); }
+
+/* ---------------- one day in the forest, as you scroll ----------------
+   0 sunrise at the banyan gate · 1 morning · 2 afternoon · 3 evening · 4 golden hour · 5 sunset · 6 moonrise · 7 night */
+.sky, body[data-scene="0"] .sky { background: radial-gradient(90% 60% at 72% 62%, #fff1c8 0%, #ffc98a 12%, #f39a7a 28%, #b9748f 46%, #5b5a7e 66%, #24324a 100%); }
+body[data-scene="1"] .sky { background: radial-gradient(110% 80% at 68% 30%, #fffbe8 0%, #f3f1cf 18%, #bfe0c8 40%, #6fa58b 66%, #2c5a45 100%); }
+body[data-scene="2"] .sky { background: radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #e6f4f8 16%, #a8d6e6 36%, #6fae96 62%, #2f6448 100%); }
+body[data-scene="3"] .sky { background: radial-gradient(110% 80% at 70% 26%, #fff4d6 0%, #ffe2a6 18%, #e8c27e 34%, #8aa06a 58%, #2f5238 100%); }
+body[data-scene="4"] .sky { background: radial-gradient(100% 70% at 74% 44%, #fff0b8 0%, #ffc457 14%, #f0912f 32%, #a5592a 54%, #3f3420 80%, #1a1a10 100%); }
+body[data-scene="5"] .sky { background: radial-gradient(100% 60% at 62% 74%, #ffe2a0 0%, #ff9b4a 12%, #e0533a 28%, #9b3a5a 46%, #4a2d5c 68%, #1c1a36 100%); }
+body[data-scene="6"] .sky { background: radial-gradient(110% 80% at 30% 80%, #6a5a8e 0%, #3a3f6e 30%, #1d2a4a 60%, #0b1424 100%); }
+body[data-scene="7"] .sky { background: radial-gradient(120% 90% at 50% 10%, #2b4566 0%, #15283f 36%, #0a1626 66%, #040a12 100%); }
+/* light through the canopy changes colour with the hour */
+.rays i, body[data-scene="0"] .rays i { background: linear-gradient(180deg, #ffd1a0b0, #ffb08026 60%, transparent); }
+body[data-scene="1"] .rays i { background: linear-gradient(180deg, #fffbe2c0, #fff6d030 60%, transparent); }
+body[data-scene="2"] .rays i { background: linear-gradient(180deg, #ffffffc8, #ffffff30 60%, transparent); }
+body[data-scene="3"] .rays i { background: linear-gradient(180deg, #ffe8b0c0, #ffd89030 60%, transparent); }
+body[data-scene="4"] .rays i { background: linear-gradient(180deg, #ffc061d0, #ff9a3a38 60%, transparent); }
+body[data-scene="5"] .rays i { background: linear-gradient(180deg, #ff8a5aa0, #e0503a26 60%, transparent); }
+body[data-scene="6"] .rays i, body[data-scene="7"] .rays i { background: linear-gradient(180deg, #dbeaff50, #dbeaff10 60%, transparent); }
+.rays, body[data-scene="0"] .rays { opacity: .8; } body[data-scene="1"] .rays { opacity: .9; } body[data-scene="2"] .rays { opacity: 1; filter: none; }
+body[data-scene="3"] .rays { opacity: .85; } body[data-scene="4"] .rays { opacity: 1; } body[data-scene="5"] .rays { opacity: .7; }
+body[data-scene="6"] .rays { opacity: .35; filter: none; } body[data-scene="7"] .rays { opacity: .45; filter: none; }
+/* the whole forest takes the colour of the hour: warm at dawn, clear by day, amber, then rose, then blue night */
+.forest::after { content: ""; position: absolute; inset: 0; pointer-events: none; transition: background 1.6s ease, opacity 1.6s ease; mix-blend-mode: soft-light;
+  background: linear-gradient(180deg, #ff9f7a 0%, #ffcf8a 60%, #ffb070 100%); opacity: .55; }
+body[data-scene="1"] .forest::after { background: linear-gradient(180deg, #fffbe0, #e8ffd8); opacity: .55; }
+body[data-scene="2"] .forest::after { background: linear-gradient(180deg, #ffffff, #f2fff0); opacity: .7; }
+body[data-scene="3"] .forest::after { background: linear-gradient(180deg, #ffe6a8, #ffd890); opacity: .55; }
+body[data-scene="4"] .forest::after { background: linear-gradient(180deg, #ffb340, #ff8a20); opacity: .7; }
+body[data-scene="5"] .forest::after { background: linear-gradient(180deg, #ff6a4a, #9a3a7a); opacity: .65; }
+body[data-scene="6"] .forest::after { background: linear-gradient(180deg, #3a3f8a, #1a2050); opacity: .6; mix-blend-mode: multiply; }
+body[data-scene="7"] .forest::after { background: linear-gradient(180deg, #2a4070, #101a38); opacity: .55; mix-blend-mode: multiply; }
+/* the sun itself: low and pink at dawn, gone overhead by day, a big amber disc at golden hour, sinking red at sunset */
+.sunball { position: absolute; left: 70%; top: 58%; width: 18vmin; height: 18vmin; margin: -9vmin 0 0 -9vmin; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fffbe8 0%, #fff0c0 34%, #ffd27a 52%, #ffb05a00 72%); box-shadow: 0 0 120px 60px #ffc27a55;
+  transition: top 2s ease, left 2s ease, opacity 1.6s ease, transform 2s ease, filter 2s ease; opacity: .95; }
+body[data-scene="1"] .sunball { top: 26%; left: 66%; opacity: .9; }
+body[data-scene="2"] .sunball { top: 4%; left: 50%; opacity: .75; transform: scale(.8); }
+body[data-scene="3"] .sunball { top: 24%; left: 74%; opacity: .85; }
+body[data-scene="4"] .sunball { top: 44%; left: 76%; opacity: 1; transform: scale(1.25); filter: hue-rotate(-12deg) saturate(1.4); }
+body[data-scene="5"] .sunball { top: 74%; left: 62%; opacity: .95; transform: scale(1.5); filter: hue-rotate(-30deg) saturate(1.8); }
+body[data-scene="6"] .sunball, body[data-scene="7"] .sunball { top: 96%; left: 58%; opacity: 0; transform: scale(1.6); }
+html:not(.motion) .sunball { display: none; }
+.set .sunray { fill: #dbe8ff; }
+.set .sun { transform-origin: 1240px 230px; transform: translateY(calc((1 - var(--sun, 0)) * 220px)) scale(calc(.75 + var(--sun, 0) * .3)); opacity: calc(.6 + var(--sun, 0) * .4); }
+.final .wrap { background: radial-gradient(closest-side, #071222cc, #07122299 70%, transparent); }
+.lion.real .rim, .tiger.white .rim { stroke: #fff1d0; }
+.set .banyan .bark { fill: #2a2117; } .set .banyan .bark.pillar { fill: #241c13; } .set .banyan .flute { fill: none; stroke: #3d3022; stroke-width: 6; }
+.set .banyan .crown { fill: #1d3a26; } .set .banyan .crown.back { fill: #16301f; } .set .banyan .aerial { fill: none; stroke: #3a2f22; opacity: .85; }
+.set .banyan.far { opacity: .55; } .set .banyan.far .crown { fill: #2c4a35; }
+.set .bark.edge { fill: #1c1610; } .set .bark.edge.far { fill: #2c3a2c; opacity: .6; }

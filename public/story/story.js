@@ -59,7 +59,7 @@
   const leaveTerm = $("#leaveTerm"), ticks = $("#leaveTicks"), foot = $("#promiseFoot");
   const redLeaf = $("#redLeaf"), calCells = $$("#cal .d.lv, #cal .d.dp");
   const palm = $("#palmleaf"), due = $("#dueVal");
-  const brightness = { 0: 0.3, 1: 0.45, 2: 0.4, 3: 0.55, 4: 0.45, 5: 0.35, 6: 0.95, 7: 1.1 };
+  const brightness = { 0: 0.7, 1: 0.95, 2: 1.1, 3: 0.9, 4: 0.85, 5: 0.6, 6: 0.3, 7: 0.25 };  // the mist follows the hour
   const vLen = (p) => (p ? p.getTotalLength() : 1);
   const LL = vLen(vineL), LR = vLen(vineR);
   [vineL, vineR].forEach((v, i) => { if (v) { const L = i ? LR : LL; v.style.strokeDasharray = `${L}`; v.style.strokeDashoffset = `${L}`; } });
@@ -197,6 +197,31 @@
       const ex = lerp(W + 380, 1120, smooth(0, 0.7, eP)), walked = y * 0.018;  // the right half, clear of the text column
       pose(A.elephant, ex + 120, 995, 1.25, walked, true);
       pose(A.calf, ex + 380, 997, 1.25, walked * 1.25, true);
+    }
+    // the rest of the herd, a little further back in the mist
+    show(A.elephant2, eP >= 0 ? 0.85 * smooth(0.08, 0.18, eP) * (1 - smooth(0.86, 0.96, eP)) : 0);
+    show(A.calf2, eP >= 0 ? 0.85 * smooth(0.1, 0.2, eP) * (1 - smooth(0.86, 0.96, eP)) : 0);
+    if (eP >= 0) {
+      const hx = lerp(W + 700, 1260, smooth(0.04, 0.78, eP)), walked = y * 0.018;
+      pose(A.elephant2, hx + 120, 930, 1, walked + 1.3, true);
+      pose(A.calf2, hx + 330, 934, 1, walked * 1.3 + 0.4, true);
+    }
+    // a white tiger pads along the forest floor below the canopy branch
+    show(A.whiteTiger, pp > 0 && pp < 1 ? smooth(0.05, 0.15, pp) * (1 - smooth(0.9, 1, pp)) : 0);
+    if (pp > 0 && pp < 1) pose(A.whiteTiger, lerp(W + 420, 1290, smooth(0, 0.7, pp)), 995, 1.35, y * 0.02 + 0.8, true, 15);
+    // two foxes trot past the stump
+    show(A.fox, sp > 0 && sp < 1 ? smooth(0.05, 0.14, sp) * (1 - smooth(0.9, 1, sp)) : 0);
+    show(A.fox2, sp > 0 && sp < 1 ? smooth(0.1, 0.2, sp) * (1 - smooth(0.9, 1, sp)) : 0);
+    if (sp > 0 && sp < 1) {
+      pose(A.fox, lerp(W + 160, 1000, smooth(0, 0.65, sp)), 996, 1.7, y * 0.04, true, 22);
+      pose(A.fox2, lerp(W + 380, 1180, smooth(0.04, 0.72, sp)), 996, 1.45, y * 0.045 + 1, true, 22);
+    }
+    // a lion and a lioness walk the forest floor at golden hour
+    show(A.lion, mp > 0 && mp < 1 ? smooth(0.04, 0.13, mp) * (1 - smooth(0.9, 1, mp)) : 0);
+    show(A.lioness, mp > 0 && mp < 1 ? smooth(0.08, 0.18, mp) * (1 - smooth(0.9, 1, mp)) : 0);
+    if (mp > 0 && mp < 1) {
+      pose(A.lion, lerp(W + 420, 1220, smooth(0, 0.7, mp)), 995, 1.3, y * 0.02, true, 15);
+      pose(A.lioness, lerp(W + 760, 1500, smooth(0.03, 0.75, mp)), 990, 1.2, y * 0.02 + 1.4, true, 15);
     }
     // the tiger prowls through the ferns by the stream, on the right
     show(A.tiger, vp > 0 && vp < 1 ? smooth(0.03, 0.12, vp) * (1 - smooth(0.9, 1, vp)) : 0);

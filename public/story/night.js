@@ -1,5 +1,5 @@
-/* Nightfall and whimsy for the walk: a moon and stars behind the canopy, sky lanterns rising through the trees,
-   gentle monsoon rain with splashes, honey bees around a hanging rock-bee hive (they drift toward the pointer), and
+/* A day in the forest, as you walk: honey bees by day, fireflies from golden hour, then a moon that rises out of the
+   treeline with stars and sky lanterns, a soft monsoon shower with splashes, honey bees around a hanging rock-bee hive (they drift toward the pointer), and
    the elephants at the waterfall spraying water over their backs. Wide screens with motion only; it stops itself in
    lite mode and when the tab is hidden. The page is complete without this file. */
 (() => {
@@ -33,7 +33,7 @@
   // ---------------------------------------------------------------- the night: stars, moon, lanterns
   const stars = Array.from({ length: 170 }, () => ({ x: rnd(), y: rnd() * 0.62, r: 0.4 + rnd() * 1.3, ph: rnd() * 6.28, sp: 0.6 + rnd() * 1.6 }));
   const lanterns = Array.from({ length: 9 }, (_, i) => ({ x: 0.12 + rnd() * 0.8, y: 1.1 + rnd() * 0.9, sp: 0.012 + rnd() * 0.014, sw: rnd() * 6.28, sz: 0.7 + rnd() * 0.6, i }));
-  let night = 1, rain = 0, hive = 0;  // eased amounts
+  let night = 0, rain = 0, hive = 0, moonUp = 0;  // eased amounts
 
   const drawNight = (t) => {
     bx.clearRect(0, 0, W, H);
@@ -55,7 +55,7 @@
       bx.strokeStyle = g; bx.lineWidth = 2; bx.beginPath(); bx.moveTo(x - 90, y - 40); bx.lineTo(x, y); bx.stroke();
     }
     // the moon, with a soft halo, drifting slowly as you walk
-    const mx = W * 0.8, my = H * 0.17 - scrollY * 0.01 % (H * 0.1), mr = Math.max(34, Math.min(W, H) * 0.055);
+    const mx = W * (0.24 + 0.5 * moonUp), my = H * (0.62 - 0.45 * moonUp), mr = Math.max(34, Math.min(W, H) * 0.055);
     const halo = bx.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 6);
     halo.addColorStop(0, `rgba(225,238,255,${(0.42 * night).toFixed(3)})`); halo.addColorStop(0.35, `rgba(170,200,230,${(0.12 * night).toFixed(3)})`); halo.addColorStop(1, "rgba(120,150,190,0)");
     bx.fillStyle = halo; bx.beginPath(); bx.arc(mx, my, mr * 6, 0, 6.283); bx.fill();
@@ -180,8 +180,8 @@
     fx.shadowBlur = 0;
   };
 
-  // ---------------------------------------------------------------- whimsy: blue mormon butterflies, glowing mushrooms
-  const flies = Array.from({ length: 7 }, (_, i) => ({ x: rnd() * W, y: H * (0.3 + rnd() * 0.5), ph: rnd() * 6.28, sp: 0.6 + rnd() * 0.6, hue: i % 3 }));
+  // ---------------------------------------------------------------- whimsy: fireflies and glowing mushrooms
+  const flies = Array.from({ length: 46 }, (_, i) => ({ x: rnd() * W, y: H * (0.4 + rnd() * 0.58), ph: rnd() * 6.28, sp: 0.4 + rnd() * 0.8, bl: 1.2 + rnd() * 2.2, r: 1.2 + rnd() * 1.4, c: i % 4 ? "214,255,120" : "255,206,110" }));
   const shrooms = Array.from({ length: 14 }, (_, i) => ({ x: (i < 7 ? 0.02 + rnd() * 0.18 : 0.8 + rnd() * 0.18), s: 0.6 + rnd() * 0.8, ph: rnd() * 6.28 }));
   let day = 1, glowNight = 0;
   const drawWhimsy = (t, dt) => {
@@ -198,21 +198,17 @@
         for (let k = -1; k <= 1; k++) { fx.beginPath(); fx.arc(x + k * z * 0.4, base - z * 1.75, z * 0.09, 0, 6.283); fx.fill(); }
       }
     }
-    if (day > 0.02) {
-      for (const b of flies) {
-        b.ph += dt * b.sp * 2.2;
-        b.x += Math.cos(b.ph * 0.37) * dt * 46 + dt * 14; b.y += Math.sin(b.ph * 0.53) * dt * 34;
-        if (b.x > W + 30) { b.x = -30; b.y = H * (0.3 + rnd() * 0.5); }
-        const x = b.x, y = b.y, z = Math.max(9, W * 0.0085), flap = 0.25 + 0.75 * Math.abs(Math.sin(t * 11 + b.ph));
-        const col = ["43,120,230", "30,170,200", "240,170,60"][b.hue];
-        fx.save(); fx.translate(x, y); fx.globalAlpha = day;
-        fx.fillStyle = `rgba(${col},.92)`; fx.shadowColor = `rgba(${col},.8)`; fx.shadowBlur = 8;
-        fx.beginPath(); fx.ellipse(-z * 0.55 * flap, -z * 0.35, z * 0.7 * flap, z * 0.55, -0.5, 0, 6.283); fx.fill();
-        fx.beginPath(); fx.ellipse(z * 0.55 * flap, -z * 0.35, z * 0.7 * flap, z * 0.55, 0.5, 0, 6.283); fx.fill();
-        fx.beginPath(); fx.ellipse(-z * 0.4 * flap, z * 0.3, z * 0.45 * flap, z * 0.38, 0.4, 0, 6.283); fx.fill();
-        fx.beginPath(); fx.ellipse(z * 0.4 * flap, z * 0.3, z * 0.45 * flap, z * 0.38, -0.4, 0, 6.283); fx.fill();
-        fx.shadowBlur = 0; fx.fillStyle = "#1b120a"; fx.fillRect(-1, -z * 0.6, 2, z * 1.2);
-        fx.restore();
+    if (day > 0.02) {   // fireflies: soft blinking lights that drift low through the trees from golden hour on
+      for (const f of flies) {
+        f.ph += dt * f.sp; f.x += Math.cos(f.ph * 0.7) * dt * 18; f.y += Math.sin(f.ph * 0.9) * dt * 12;
+        if (f.x < -20) f.x = W + 20; if (f.x > W + 20) f.x = -20; if (f.y < H * 0.35) f.y = H * 0.35; if (f.y > H * 0.98) f.y = H * 0.98;
+        const blink = Math.max(0, Math.sin(t * f.bl + f.ph * 3)) ** 3, a = blink * day;
+        if (a < 0.02) continue;
+        const r = f.r * (W / 1440 + 0.4);
+        const glow = fx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 7);
+        glow.addColorStop(0, `rgba(${f.c},${(0.55 * a).toFixed(3)})`); glow.addColorStop(1, `rgba(${f.c},0)`);
+        fx.fillStyle = glow; fx.beginPath(); fx.arc(f.x, f.y, r * 7, 0, 6.283); fx.fill();
+        fx.fillStyle = `rgba(255,255,220,${(0.95 * a).toFixed(3)})`; fx.beginPath(); fx.arc(f.x, f.y, r, 0, 6.283); fx.fill();
       }
     }
   };
@@ -224,14 +220,15 @@
     if (root.classList.contains("lite")) { back.remove(); front.remove(); return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
     const sc = scene();
-    night += ((sc === 0 ? 0.18 : sc <= 5 ? 1 : 0) - night) * Math.min(1, dt * 1.2);  // golden dusk at the gate, night through the forest, daybreak at the waterfall
-    rain += ((sc >= 2 && sc <= 5 ? 1 : sc === 1 ? 0.45 : 0) - rain) * Math.min(1, dt * 0.8);  // gentle monsoon rain through the night scenes
-    hive += ((sc >= 4 ? 1 : 0) - hive) * Math.min(1, dt * 1.5);               // bees wake near the stump, the floor and the waterfall
+    night += ((sc >= 7 ? 1 : sc === 6 ? 0.85 : sc === 5 ? 0.12 : 0) - night) * Math.min(1, dt * 1.2);  // first stars at sunset, night after
+    moonUp += ((sc >= 7 ? 1 : 0) - moonUp) * Math.min(1, dt * 0.5);  // the moon rises from the treeline as you walk into the last place
+    rain += ((sc === 6 ? 0.6 : sc === 7 ? 0.2 : 0) - rain) * Math.min(1, dt * 0.8);  // a soft monsoon shower after dark
+    hive += ((sc >= 1 && sc <= 4 ? 1 : 0) - hive) * Math.min(1, dt * 1.5);     // honey bees work through the daylight hours
     drawNight(t);
     fx.clearRect(0, 0, W, H);
     drawRain(dt);
-    day += ((sc === 0 || sc >= 6 ? 1 : 0) - day) * Math.min(1, dt * 1.2);
-    glowNight += ((sc >= 1 && sc <= 5 ? 1 : 0) - glowNight) * Math.min(1, dt * 1.2);
+    day += ((sc >= 4 ? 1 : 0) - day) * Math.min(1, dt * 1.2);  // fireflies from golden hour into the night
+    glowNight += ((sc >= 6 ? 1 : 0) - glowNight) * Math.min(1, dt * 1.2);
     drawWhimsy(t, dt);
     drawHive(t); drawBees(t, dt);
     nextSpray -= dt;

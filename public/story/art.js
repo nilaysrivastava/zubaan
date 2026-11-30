@@ -75,6 +75,24 @@
     }
   };
 
+  // a banyan: a fluted trunk that splits into limbs, a broad low crown, and curtains of aerial roots, some thick
+  // enough to have become pillar trunks of their own
+  const banyan = (g, x, s, cls = "") => {
+    const b = el("g", { class: "banyan " + cls, transform: `translate(${x} 1000) scale(${s})` }, g);
+    for (let i = 0; i < 9; i++) el("ellipse", { cx: f1(R(-330, 330)), cy: f1(R(-640, -560)), rx: f1(R(120, 210)), ry: f1(R(60, 100)), class: "crown back" }, b);
+    el("path", { d: "M-70 0C-60-120-50-260-60-360C-120-420-220-450-320-470L-310-490C-210-480-110-450-40-410C-30-470-40-540-70-600H70C40-540 30-470 40-410C110-450 210-480 310-490L320-470C220-450 120-420 60-360C50-260 60-120 70 0Z", class: "bark" }, b);
+    el("path", { d: "M-30 0C-26-120-24-260-30-380M18 0C20-140 22-260 16-390", class: "flute" }, b);
+    for (const px of [-250, -170, 190, 270]) el("path", { d: `M${px - 9} 0C${px - 7}-160 ${px - 8}-320 ${px - 6}-470H${px + 6}C${px + 8}-320 ${px + 7}-160 ${px + 9} 0Z`, class: "bark pillar" }, b);
+    seed = Math.round(x) + 7; roots(b, -330, 330, -480, 34, "aerial", 0.75);
+    for (let i = 0; i < 12; i++) el("ellipse", { cx: f1(R(-360, 360)), cy: f1(R(-600, -500)), rx: f1(R(90, 170)), ry: f1(R(46, 80)), class: "crown" }, b);
+    return b;
+  };
+  // a tall straight jungle tree for framing the edges, near and dark
+  const edgeTree = (g, x, w, cls = "") => {
+    el("path", { d: `M${x - w} 1000C${x - w * 0.8} 700 ${x - w * 0.6} 300 ${x - w * 0.5} -20H${x + w * 0.5}C${x + w * 0.6} 300 ${x + w * 0.8} 700 ${x + w} 1000Z`, class: "bark edge " + cls }, g);
+    el("path", { d: `M${x - w * 0.5} -20C${x - w * 0.6} 300 ${x - w * 0.8} 700 ${x - w} 1000`, class: "rimline" }, g);
+  };
+
   // ------------------------------------------------------------------ parallax foliage layers (each tile repeats twice vertically)
   const layer = (sel, depth) => {
     const host = $(sel);
@@ -157,6 +175,7 @@
   if (sets) {
     // 1. stream: water across the floor with shimmer, reeds and stones
     let s = setSvg("1");
+    banyan(s, 1380, 0.72, "far");
     el("path", { d: "M-20 830C300 800 520 860 820 830S1300 800 1620 840V1020H-20Z", class: "water" }, s);
     for (let i = 0; i < 26; i++) { const y = R(845, 990), x = R(0, 1500); el("path", { d: `M${f1(x)} ${f1(y)}h${f1(R(40, 120))}`, class: "shimmer", style: `animation-delay:${f1(R(0, 4))}s` }, s); }
     for (let i = 0; i < 9; i++) el("ellipse", { cx: f1(R(0, 1600)), cy: f1(R(900, 990)), rx: f1(R(30, 70)), ry: f1(R(10, 20)), class: "stone" }, s);
@@ -178,17 +197,22 @@
     }
     // 3. canopy: a great branch across the upper forest (the leopard walks along it)
     s = setSvg("3");
+    banyan(s, 1250, 0.85, "far");
     el("path", { d: "M-40 180C200 160 420 210 700 180S1200 130 1640 170L1640 214C1200 184 900 234 700 228S240 214 -40 230Z", class: "branch" }, s);
     el("path", { d: "M-40 180C200 160 420 210 700 180S1200 130 1640 170", class: "rimline" }, s);
     seed = 66; for (let i = 0; i < 8; i++) { const x = R(0, 1600); for (let k = 0; k < 4; k++) frond(s, x, 180, R(90, 150), -Math.PI / 2 + R(-1.2, 1.2), R(-0.6, 0.6), "canopyleaf"); }
     // 4. stump stage under a small arch of leaves
     s = setSvg("4");
+    // more forest round the stump: a great banyan behind it, tall dark trunks framing both edges
+    edgeTree(s, 250, 26, "far"); edgeTree(s, 980, 22, "far"); banyan(s, 1230, 0.95); banyan(s, 420, 0.6, "far");
+    edgeTree(s, 30, 70); edgeTree(s, 150, 38); edgeTree(s, 1575, 76); edgeTree(s, 1480, 36);
     el("path", { d: "M1040 1000C1050 900 1050 840 1030 800H1420C1400 840 1400 900 1410 1000Z", class: "stump" }, s);
     el("ellipse", { cx: 1225, cy: 800, rx: 195, ry: 26, class: "stump-top" }, s);
     for (let r = 40; r < 190; r += 30) el("ellipse", { cx: 1225, cy: 800, rx: r, ry: r * 0.13, class: "ring" }, s);
     el("path", { d: "M1040 1000C1020 940 990 920 950 930M1410 1000C1440 950 1470 930 1510 936", class: "rootline" }, s);
     // 5. forest floor: leaf litter, and the red leaf that falls and stays outside
     s = setSvg("5");
+    banyan(s, 1360, 0.8, "far"); edgeTree(s, 40, 60); edgeTree(s, 1570, 64);
     el("path", { d: "M-20 880C400 860 900 900 1620 870V1020H-20Z", class: "ground" }, s);
     seed = 77; for (let i = 0; i < 60; i++) el("path", { d: "M0 0C-5-5-5-14 0-20C5-14 5-5 0 0Z", transform: `translate(${f1(R(0, 1600))} ${f1(R(880, 1000))}) rotate(${f1(R(0, 360))}) scale(${f1(R(1, 2))})`, class: "litter" }, s);
     el("path", { id: "redLeaf", d: "M0 0C-14-14-14-40 0-58C14-40 14-14 0 0Z", class: "red-leaf", transform: "translate(1180 120)" }, s);
@@ -206,13 +230,13 @@
     for (let i = 0; i < 10; i++) el("path", { d: `M${f1(R(1000, 1650))} ${f1(R(900, 980))}h${f1(R(40, 110))}`, class: "shimmer", style: `animation-delay:${f1(R(0, 4))}s` }, s);
     el("ellipse", { cx: 1345, cy: 860, rx: 260, ry: 90, class: "spray" }, s);
     el("ellipse", { cx: 1345, cy: 790, rx: 200, ry: 120, class: "spray soft" }, s);
-    // 7. sunrise: the sun breaking through the canopy, golden rays, birds lifting off
+    // 7. moonrise: the full moon lifting over the canopy, pale beams, night birds crossing it
     s = setSvg("7");
     const sd = el("defs", {}, s), sg = el("radialGradient", { id: "sunG" }, sd);
-    [[0, "#fff8e0", 1], [0.25, "#ffd88a", 0.9], [0.6, "#f6a94d", 0.35], [1, "#f6a94d", 0]].forEach(([o, c, op]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": op }, sg));
-    el("circle", { cx: 800, cy: 260, r: 420, fill: "url(#sunG)", class: "sun" }, s);
+    [[0, "#fffdf2", 1], [0.16, "#f4f1e2", 1], [0.17, "#dfe8f0", 0.5], [0.45, "#a9c3dc", 0.18], [1, "#a9c3dc", 0]].forEach(([o, c, op]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": op }, sg));
+    el("circle", { cx: 1240, cy: 230, r: 520, fill: "url(#sunG)", class: "sun" }, s);
     const sr = el("g", { class: "sunrays" }, s);
-    for (let i = 0; i < 14; i++) { const a = -Math.PI * 0.05 + (i / 13) * Math.PI * 1.1; el("path", { d: `M800 260L${f1(800 + Math.cos(a) * 1400)} ${f1(260 + Math.sin(a) * 1400 - 60)}L${f1(800 + Math.cos(a + 0.05) * 1400)} ${f1(260 + Math.sin(a + 0.05) * 1400)}Z`, class: "sunray", style: `animation-delay:${f1(-i * 0.7)}s` }, sr); }
+    for (let i = 0; i < 14; i++) { const a = -Math.PI * 0.05 + (i / 13) * Math.PI * 1.1; el("path", { d: `M1240 230L${f1(1240 + Math.cos(a) * 1400)} ${f1(230 + Math.sin(a) * 1400 - 60)}L${f1(1240 + Math.cos(a + 0.05) * 1400)} ${f1(230 + Math.sin(a + 0.05) * 1400)}Z`, class: "sunray", style: `animation-delay:${f1(-i * 0.7)}s` }, sr); }
     for (let i = 0; i < 9; i++) el("path", { d: `M${f1(R(600, 1100))} ${f1(R(420, 560))}q11-11 22 0q11-11 22 0`, class: "bird lift", style: `animation-delay:${f1(R(0, 3))}s` }, s);
   }
 
@@ -260,63 +284,169 @@
   };
   // a Bengal tiger, drawn with proper anatomy: shoulder hump, deep chest, tucked belly, jointed legs, big paws,
   // white cheek ruff and muzzle, round ears with white spots, tapered wedge stripes clipped to the body, ringed tail
+  // a Bengal tiger, side view facing right, feet on y=0: one long, low silhouette (deep chest, shoulder blade, tucked
+  // waist, heavy haunch) on long legs with big paws, shaded fur with a cream belly, organic tapering stripes that are
+  // doubled and broken in places, a long head with brow patch, white muzzle and cheek ruff, amber eye, black-backed ears
+  // with white spots, and a long ringed tail with a black tip
+  // kind: "tiger", "white" (a white Bengal tiger: cream fur, brown-black stripes, blue eyes) or "lion" (tawny, no stripes,
+  // a dark shaggy mane, a tufted tail)
+  const CATS = {
+    tiger: { fur: ["#93390f", "#c95f1d", "#e8892f", "#f4ae5a"], far: ["#7a300e", "#a94f19", "#c26e30"], head: ["#a4461a", "#df7a2a", "#f2aa58"], ink: "#170c06", eye: "#f1b13a", nose: "#b5654f", tail: ["#c25d1d", "#e5852f"], stripes: true },
+    white: { fur: ["#a9a196", "#d3cbbd", "#ebe5d9", "#f7f3ea"], far: ["#8a8278", "#a59c90", "#bcb4a7"], head: ["#c2b9ab", "#e3dccf", "#f5f1e8"], ink: "#2a211b", eye: "#8cc4e6", nose: "#d49a90", tail: ["#c9c1b4", "#ece6da"], stripes: true },
+    lion: { fur: ["#9a6a2c", "#c39048", "#d9ac66", "#e9cf98"], far: ["#80561f", "#a07337", "#b98f52"], head: ["#b07c3c", "#d4a15a", "#e7c78c"], ink: "#3a2412", eye: "#e2a63a", nose: "#9c5a48", tail: ["#b1803e", "#d6a660"], stripes: false, mane: true },
+  };
+  CATS.lioness = { ...CATS.lion, mane: false };
   let tigerN = 0;
-  const tigerArt = (parent) => {
+  const bigCatArt = (parent, kind = "tiger") => {
+    const P = CATS[kind];
     const id = "tg" + (++tigerN);
     const svgRoot = parent.ownerSVGElement || parent;
     let defs = svgRoot.querySelector("defs"); if (!defs) defs = el("defs", {}, svgRoot);
-    const grad = el("linearGradient", { id: id + "c", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-    el("stop", { offset: 0, "stop-color": "#b8541a" }, grad); el("stop", { offset: 0.45, "stop-color": "#e8862f" }, grad); el("stop", { offset: 0.8, "stop-color": "#f0a654" }, grad);
-    const g = el("g", { class: "animal tiger real" }, parent);
-    const STRIPE = "#1a0f08";
-    const tleg = (x, y, d, back) => {
+    const grad = (tag, name, stops, at = {}) => { const gr = el(tag, { id: id + name, ...at }, defs); stops.forEach(([o, c, op = 1]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": op }, gr)); return `url(#${id + name})`; };
+    const V = { x1: 0, y1: 0, x2: 0, y2: 1 };
+    const FUR = grad("linearGradient", "f", [[0, P.fur[0]], [0.22, P.fur[1]], [0.55, P.fur[2]], [1, P.fur[3]]], V);
+    const FURF = grad("linearGradient", "b", [[0, P.far[0]], [0.6, P.far[1]], [1, P.far[2]]], V);
+    const HEADF = grad("linearGradient", "h", [[0, P.head[0]], [0.5, P.head[1]], [1, P.head[2]]], V);
+    const SHINE = grad("radialGradient", "s", [[0, "#ffd9a0", 0.32], [1, "#ffd9a0", 0]]);
+    const CREAM = "#fbf1df", INK = P.ink, EDGE = kind === "white" ? "#6b6258" : "#4a1f0b", STR = P.stripes;
+    const g = el("g", { class: `animal ${kind === "lion" ? "lion" : "tiger"} real ${kind}` }, parent);
+    el("ellipse", { cx: -10, cy: 2, rx: 170, ry: 8, fill: "#000", opacity: 0.25 }, g);   // contact shadow
+    const strk = (p, d, w, c = INK, op = 1) => el("path", { d, fill: "none", stroke: c, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: op }, p);
+    // a stripe: a brush stroke from (x0,y0) to (x1,y1) bowed through (cx,cy), w wide at the start (both: tapered at both ends)
+    const stripe = (p, [x0, y0, cx, cy, x1, y1, w], both = false) => {
+      w *= 0.82; const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, s = both ? 0.15 : 1;
+      el("path", { d: `M${f1(x0 + nx * w * s)} ${f1(y0 + ny * w * s)}Q${f1(cx + nx * w)} ${f1(cy + ny * w)} ${f1(x1)} ${f1(y1)}Q${f1(cx - nx * w)} ${f1(cy - ny * w)} ${f1(x0 - nx * w * s)} ${f1(y0 - ny * w * s)}Z`, fill: INK }, p);
+    };
+    // legs swing about their tops (story.js); the far pair is in shade
+    const FRONT = "M-20 0C-25 18-22 34-16 48C-12 60-12 74-12 84C-13 88-17 92-16 96C-15 99-9 100 4 100C16 100 24 99 25 96C26 93 21 90 13 88C12 76 12 60 14 46C16 30 18 14 16 0Z";
+    const HIND = "M-20 0C-26 20-30 44-30 60C-30 66-28 70-24 74C-20 82-18 89-18 94C-19 98-14 100-6 100H12C21 100 23 96 16 93C11 88 6 80 4 70C2 60 8 40 14 24C18 12 18 4 16 0Z";
+    const tleg = (x, y, front, far) => {
+      const d = front ? FRONT : HIND;
       const lg = el("g", { class: "leg", transform: `translate(${x} ${y})`, "data-x": x, "data-y": y }, g);
-      el("path", { d, fill: back ? "#b9601f" : `url(#${id}c)`, class: "tl" }, lg);
-      el("path", { d, class: "rim" }, lg);
+      el("path", { d, fill: far ? FURF : FUR, stroke: EDGE, "stroke-width": 1.2, "stroke-opacity": 0.6 }, lg);
+      const st = far ? "#2a1307" : INK;
+      if (STR) {
+      if (front) { [[50, 9], [60, 8], [70, 7]].forEach(([yy, w]) => strk(lg, `M14 ${yy}c-4 2-${w} 3-${w + 5} 2`, 2.6, st)); }
+      else { [[76, 8], [84, 7]].forEach(([yy, w]) => strk(lg, `M8 ${yy}c-4 1-${w} 2-${w + 4} 1`, 2.4, st)); } }
+      if (!far) {
+        strk(lg, front ? "M-15 50C-12 62-12 74-12 86" : "M-26 64C-24 72-20 80-18 90", 4.5, CREAM, 0.9);   // pale back of the leg
+        el("path", { d: "M-15 96C-9 99 14 99 24 96", fill: "none", stroke: "#f6dfb8", "stroke-width": 2.2, opacity: 0.7 }, lg);   // paw
+        strk(lg, "M2 99v-4M10 99v-4", 1.2, "#7a3a14", 0.7);   // toes
+      }
       return lg;
     };
-    const FRONT = "M-13 0C-15 16-10 30-11 44C-12 52-13 58-12 62C-14 64-16 66-14 68C-8 70 6 70 16 68C20 66 18 63 12 62C11 56 11 50 11 44C13 30 15 14 13 0Z";
-    const HIND = "M-22 0C-28 18-16 30-8 38C-6 46-10 54-11 62C-14 64-16 66-14 68C-8 70 6 70 15 68C19 66 17 63 11 62C10 54 10 46 9 40C17 28 22 12 18 0Z";
-    const legs = [tleg(-80, -58, HIND, true), tleg(76, -60, FRONT, true), tleg(-62, -60, HIND), tleg(90, -60, FRONT)];
-    legs.forEach((lg) => { for (let k = 0; k < 3; k++) el("path", { d: `M${-8 + k * 3} ${14 + k * 12}c6 2 10 2 14 0`, fill: "none", stroke: STRIPE, "stroke-width": 3.2, "stroke-linecap": "round" }, lg); });
-    const tail = idle(g, "tail-swing", -112, -78);
-    const TD = "M-114-78C-150-74-170-56-168-30C-167-18-160-10-152-14";
-    el("path", { d: TD, fill: "none", stroke: "#e07f2c", "stroke-width": 11, "stroke-linecap": "round" }, tail);
-    el("path", { d: TD, fill: "none", stroke: STRIPE, "stroke-width": 11.5, "stroke-dasharray": "5 11", "stroke-dashoffset": 4 }, tail);
-    el("circle", { cx: -152, cy: -14, r: 6.2, fill: STRIPE }, tail);
-    const torso = idle(g, "breathe", 0, -50);
-    const BODY = "M-120-72C-114-98-84-106-44-101C-10-97 26-104 56-113C78-119 98-112 106-98L110-84C112-68 104-52 92-46C72-39 42-37 12-40C-18-42-50-39-82-44C-104-47-120-54-120-72Z";
+    const legs = [tleg(-104, -100, false, true), tleg(60, -100, true, true), tleg(-122, -100, false), tleg(82, -100, true)];
+    // tail: a long curve that lifts at the tip, black rings that get closer toward the black tip
+    const tail = idle(g, "tail-swing", -152, -116);
+    const TD = "M-150-116C-180-112-200-92-202-60C-203-38-196-22-182-16";
+    strk(tail, TD, P.mane ? 9 : 13, P.tail[0]); strk(tail, TD, P.mane ? 6 : 9, P.tail[1]);
+    if (STR) { const rings = strk(tail, TD, 13.5); rings.setAttribute("stroke-linecap", "butt"); rings.setAttribute("stroke-dasharray", "0 26 4 14 5 13 5 11 6 10 6 9 7 8 300");
+      strk(tail, "M-194-26C-191-21-187-18-182-16", 12.5); }
+    else el("ellipse", { cx: -182, cy: -16, rx: 9, ry: 7, fill: "#4a2a12" }, tail);   // the lion's tail tuft
+    // torso
+    const torso = idle(g, "breathe", 0, -62);
+    const BODY = "M-152-116C-148-130-128-136-106-131C-76-125-44-120-14-121C14-122 40-138 70-140C92-141 110-132 122-122L134-100C130-86 120-74 106-66C94-60 72-60 50-62C22-64-8-68-36-73C-58-76-76-80-90-78C-104-72-118-62-134-62C-152-64-164-82-164-96C-164-106-160-112-152-116Z";
     const clip = el("clipPath", { id: id + "k" }, defs); el("path", { d: BODY }, clip);
-    el("path", { d: BODY, fill: `url(#${id}c)` }, torso);
+    el("path", { d: BODY, fill: FUR }, torso);
     const inner = el("g", { "clip-path": `url(#${id}k)` }, torso);
-    el("path", { d: "M-100-46C-60-36 20-34 96-48L96-34L-100-34Z", fill: "#f6e6c8" }, inner);   // cream belly
-    seed = 97;
-    for (let i = 0; i < 15; i++) {  // tapered wedge stripes, some doubled, falling from the spine
-      const x = -112 + i * 14 + R(-3, 3), top = -114, len = R(34, 58), w = R(3.5, 6.5), lean = R(-10, 2);
-      el("path", { d: `M${f1(x - w)} ${top}C${f1(x - w + lean)} ${f1(top + len * 0.5)} ${f1(x + lean * 1.4)} ${f1(top + len * 0.8)} ${f1(x + lean * 1.6)} ${f1(top + len)}C${f1(x + lean + 1)} ${f1(top + len * 0.6)} ${f1(x + w * 0.6 + lean)} ${f1(top + len * 0.35)} ${f1(x + w)} ${top}Z`, fill: STRIPE }, inner);
-      if (i % 3 === 1) el("path", { d: `M${f1(x + 7)} ${f1(top + 6)}c${f1(lean * 0.4)} 10 ${f1(lean * 0.7 + 2)} 18 ${f1(lean)} ${f1(len * 0.55)}`, fill: "none", stroke: STRIPE, "stroke-width": 2.6, "stroke-linecap": "round" }, inner);
+    el("ellipse", { cx: 72, cy: -108, rx: 40, ry: 26, fill: SHINE }, inner);     // shoulder
+    el("ellipse", { cx: -128, cy: -104, rx: 36, ry: 28, fill: SHINE }, inner);   // haunch
+    strk(inner, "M-156-126C-100-134-30-126-6-128C30-130 56-142 130-128", 12, "#6e290b", 0.5);   // darker along the spine
+    // cream underside, chest to inner thigh, with a soft orange seam
+    const BELLY = "M134-96C128-84 116-74 102-70C88-66 68-67 48-68C18-69-12-71-40-75C-62-77-80-81-96-80L-110-60L140-60Z";
+    el("path", { d: BELLY, fill: CREAM }, inner);
+    strk(inner, "M134-96C128-84 116-74 102-70C88-66 68-67 48-68C18-69-12-71-40-75C-62-77-80-81-96-80", 4, "#e6a058", 0.6);
+    el("rect", { x: -170, y: -70, width: 320, height: 12, fill: "#3a1606", opacity: 0.12 }, inner);
+    if (STR) {
+    // stripes over the ribs and flank: from the spine, leaning a little back, some doubled, some broken
+    [[-86, -128, -90, -110, -94, -88, 4], [-76, -126, -78, -112, -80, -98, 3], [-62, -124, -66, -104, -72, -84, 4.5], [-48, -123, -50, -110, -54, -98, 3],
+     [-36, -122, -40, -100, -46, -78, 4.5], [-28, -122, -30, -112, -32, -104, 2.6], [-14, -123, -18, -102, -26, -76, 4.5], [0, -124, -2, -110, -6, -96, 3],
+     [12, -126, 8, -104, 2, -74, 4.5], [26, -129, 24, -112, 18, -96, 3.2], [40, -133, 36, -114, 30, -92, 4], [54, -136, 52, -120, 48, -106, 3]]
+      .forEach((s) => stripe(inner, s));
+    // stripes that rise from the belly to meet them, and floating flecks between
+    [[-60, -76, -58, -84, -54, -92, 3.6], [-40, -74, -38, -82, -34, -90, 3.4], [-12, -70, -10, -78, -6, -86, 3.6], [16, -68, 18, -76, 22, -84, 3.4], [40, -67, 42, -74, 46, -81, 3]]
+      .forEach((s) => stripe(inner, s));
+    [[-22, -94, -21, -90, -20, -84, 2.4], [6, -90, 7, -86, 8, -80, 2.4], [-52, -92, -51, -88, -50, -82, 2.2], [30, -86, 31, -82, 32, -76, 2.2]].forEach((s) => stripe(inner, s, true));
+    // haunch: stripes that wrap round the thigh like contour lines
+    for (const [r, w] of [[16, 3.6], [28, 4.2], [40, 4], [52, 3.4]]) strk(inner, `M${f1(-114 - r * 0.15)} -131C${f1(-116 - r * 1.15)} ${f1(-124 + r * 0.25)} ${f1(-118 - r * 1.05)} ${f1(-104 + r * 0.7)} ${f1(-116 - r * 0.45)} ${f1(-90 + r * 0.55)}`, w);
+    strk(inner, "M-158-110C-163-98-163-86-158-76", 3.2); strk(inner, "M-100-76C-106-72-112-68-120-66", 2.6);
+    // shoulder: finer, shorter marks
+    [[68, -130, 66, -118, 62, -106, 2.8], [86, -124, 82, -112, 80, -100, 2.6], [102, -116, 99, -106, 100, -94, 2.4], [74, -100, 73, -94, 72, -86, 2.2]].forEach((s) => stripe(inner, s));
     }
-    for (let i = 0; i < 8; i++) { const x = -96 + i * 22 + R(-4, 4), len = R(10, 18);  // short flank stripes rising from the belly
-      el("path", { d: `M${f1(x - 3)} -38C${f1(x - 4)} ${f1(-38 - len * 0.6)} ${f1(x + 2)} ${f1(-38 - len)} ${f1(x + 3)} ${f1(-40 - len)}C${f1(x + 3)} ${f1(-40 - len * 0.5)} ${f1(x + 4)} -40 ${f1(x + 4)} -36Z`, fill: STRIPE }, inner); }
-    el("path", { d: "M-120-74C-122-62-118-52-108-47", fill: "none", stroke: STRIPE, "stroke-width": 4, "stroke-linecap": "round" }, inner);
-    el("path", { d: BODY, class: "rim" }, torso);
-    const head = idle(g, "head-bob", 104, -96);
-    const HEAD = "M102-110C106-128 128-138 150-131C165-126 174-112 175-99C179-95 181-88 177-83C171-76 160-73 151-75C138-70 120-73 110-83C101-91 98-102 102-110Z";
-    el("circle", { cx: 116, cy: -129, r: 8.5, fill: "#c86a24" }, head); el("circle", { cx: 116, cy: -129, r: 4, fill: "#f8eedc" }, head);   // ears with white spots
-    el("circle", { cx: 134, cy: -135, r: 7.5, fill: "#c86a24" }, head); el("circle", { cx: 134, cy: -135, r: 3.5, fill: "#f8eedc" }, head);
-    el("path", { d: HEAD, fill: `url(#${id}c)` }, head);
-    el("path", { d: "M112-96C118-82 136-76 152-79C142-86 132-92 127-103C122-100 116-99 112-96Z", fill: "#f8eedc" }, head);   // cheek ruff
-    el("path", { d: "M154-95C166-98 176-91 177-84C172-77 160-76 152-80C150-86 151-91 154-95Z", fill: "#f8eedc" }, head);      // muzzle
-    el("path", { d: "M141-114C148-118 156-117 160-112", fill: "none", stroke: "#f8eedc", "stroke-width": 3.4, "stroke-linecap": "round" }, head);  // brow
-    el("path", { d: "M171-92l7 1.5-3.6 4.2Z", fill: "#3b1d14" }, head);  // nose
-    el("ellipse", { cx: 152, cy: -106, rx: 3.6, ry: 2.4, class: "eyelit" }, head);
-    el("circle", { cx: 152.6, cy: -106, r: 1.2, fill: "#1a0f08" }, head);
-    for (const d of ["M122-124c4 6 4 12 1 17", "M130-127c3 7 3 13 0 18", "M138-128c2 6 2 11 0 15", "M114-104c6 2 10 6 12 11", "M118-112c6 1 11 5 13 9", "M160-102c3 3 4 7 3 11"])
-      el("path", { d, fill: "none", stroke: STRIPE, "stroke-width": 3, "stroke-linecap": "round" }, head);
-    el("path", { d: "M164-82c8-2 16-2 24 1M164-80c8 1 15 4 21 8", fill: "none", stroke: "#fffaf0", "stroke-width": 0.9, opacity: 0.8 }, head);  // whiskers
-    el("path", { d: HEAD, class: "rim" }, head);
+    el("path", { d: BODY, fill: "none", stroke: EDGE, "stroke-width": 1.4, "stroke-opacity": 0.55 }, torso);
+    
+    // head: low and long, straight nose bridge, square muzzle
+    const head = idle(g, "head-bob", 116, -110);
+    const HEAD = "M122-130C130-142 148-146 164-142C176-139 186-130 196-120C201-115 205-110 205-106C205-101 203-98 198-97C196-91 190-87 182-86C170-83 156-82 144-85C132-88 122-96 118-106C116-116 117-124 122-130Z";
+    const ear = (x, y, s, far) => {
+      el("path", { d: `M${f1(x - 10 * s)} ${f1(y + 7 * s)}C${f1(x - 13 * s)} ${f1(y - 10 * s)} ${f1(x + 2 * s)} ${f1(y - 18 * s)} ${f1(x + 10 * s)} ${f1(y - 9 * s)}C${f1(x + 13 * s)} ${f1(y - 5 * s)} ${f1(x + 12 * s)} ${f1(y + 2 * s)} ${f1(x + 9 * s)} ${f1(y + 6 * s)}Z`, fill: P.mane ? (far ? "#7a4e22" : "#9a6a34") : far ? "#2a160b" : INK }, head);
+      if (!P.mane) el("ellipse", { cx: x, cy: y - 4 * s, rx: 3.8 * s, ry: 3 * s, fill: CREAM }, head);
+    };
+    if (P.mane) {   // a dark, shaggy mane round the neck and the back of the head
+      const mane = (r, c) => { let d = ""; for (let i = 0; i <= 30; i++) { const a = -Math.PI + (i / 30) * Math.PI * 2, rr = r * (i % 2 ? 0.84 : 1.08); d += `${i ? "L" : "M"}${f1(146 + Math.cos(a) * rr * 0.95)} ${f1(-106 + Math.sin(a) * rr * 1.05)}`; } el("path", { d: d + "Z", fill: c, "stroke-linejoin": "round", stroke: c, "stroke-width": 6 }, head); };
+      mane(58, "#5a3414"); mane(48, "#7d4a1d"); mane(38, "#9a6128");
+    }
+    ear(150, -142, 0.85, true); ear(134, -138, 1);
+    const hclip = el("clipPath", { id: id + "q" }, defs); el("path", { d: HEAD }, hclip);
+    el("path", { d: HEAD, fill: HEADF }, head);
+    const hi = el("g", { "clip-path": `url(#${id}q)` }, head);
+    el("ellipse", { cx: 156, cy: -136, rx: 26, ry: 9, fill: SHINE }, hi);
+    // white muzzle and chin, brow patch, white under the eye
+    el("path", { d: "M170-116C182-116 196-112 206-106C206-98 201-94 194-93C184-91 172-94 164-100C162-108 165-114 170-116Z", fill: CREAM }, hi);
+    el("path", { d: "M160-86C170-86 180-88 188-91C186-85 176-82 164-82Z", fill: "#efe1c9" }, hi);
+    el("ellipse", { cx: 169, cy: -134, rx: 9, ry: 3.6, fill: CREAM, transform: "rotate(-12 169 -134)" }, hi);
+    // forehead and cheek stripes
+    if (STR) { strk(hi, "M150-146C152-138 151-132 148-127", 3.2); strk(hi, "M158-144C160-138 159-134 157-131", 2.6); strk(hi, "M141-143C142-136 140-130 137-125", 3.2);
+    strk(hi, "M166-142C170-140 176-138 181-135", 2.2); strk(hi, "M130-128C134-120 135-113 133-106", 3.4); strk(hi, "M121-120C126-114 127-107 125-100", 3.2); }
+    // eye: amber almond with a dark rim and the dark line running back
+    el("path", { d: "M164-125C168-129 176-129 181-124C176-121 169-120 164-125Z", fill: P.eye, stroke: INK, "stroke-width": 1.8, "stroke-linejoin": "round", class: "eyelit" }, hi);
+    el("circle", { cx: 173.5, cy: -124.6, r: 2, fill: INK }, hi); el("circle", { cx: 174.3, cy: -125.5, r: 0.7, fill: "#fff" }, hi);
+    strk(hi, "M164-125C158-123 153-119 150-113", 2.4); strk(hi, "M166-118C172-116 178-117 182-120", 1.8, "#fff6e6");
+    // nose, lip line, whisker spots
+    el("path", { d: "M195-114C200-115 205-112 206-108C205-105 202-104 200-104C198-107 196-111 195-114Z", fill: P.nose }, hi);
+    strk(hi, "M204-103C203-98 199-96 193-96C189-96 185-97 182-99", 1.7);
+    [[186, -108], [191, -107], [196, -106], [184, -103], [189, -102], [194, -101]].forEach(([x, y]) => el("circle", { cx: x, cy: y, r: 0.9, fill: INK }, hi));
+    el("path", { d: HEAD, fill: "none", stroke: EDGE, "stroke-width": 1.4, "stroke-opacity": 0.55 }, head);
+    // the fluffy cheek ruff, spilling past the jaw, with its two dark lines
+    el("path", { d: "M160-110C148-106 136-104 126-103C121-101 119-98 121-95C118-92 120-89 124-89C123-86 127-84 131-86C133-83 137-83 140-85C143-83 147-83 149-85C154-82 164-84 172-88C172-98 168-106 160-110Z", fill: CREAM }, hi);
+    if (STR) { strk(hi, "M156-104C146-102 136-101 127-98", 2.6); strk(hi, "M154-96C147-94 140-93 133-90", 2.2); }
+    for (const d of ["M190-106C202-108 216-112 228-118", "M190-104C204-104 218-104 232-106", "M190-102C202-100 216-96 228-92", "M188-100C198-96 208-90 216-84"])
+      el("path", { d, fill: "none", stroke: "#fffaf0", "stroke-width": 0.9, opacity: 0.85 }, head);
+    
     return { g, legs };
   };
+
+  // a red fox, facing right, feet on y=0: slim body, black socks, pointed black-backed ears, white chin and chest, a big
+  // brush of a tail with a white tip
+  let foxN = 0;
+  const fox = (parent) => {
+    const id = "fx" + (++foxN), svgRoot = parent.ownerSVGElement || parent;
+    let defs = svgRoot.querySelector("defs"); if (!defs) defs = el("defs", {}, svgRoot);
+    const gr = el("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    [[0, "#9c3a10"], [0.5, "#d9612a"], [1, "#ee8a45"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, gr));
+    const F = `url(#${id})`, INK = "#1c120c", W = "#fbf3e6";
+    const g = el("g", { class: "animal fox real" }, parent);
+    el("ellipse", { cx: 0, cy: 1.5, rx: 62, ry: 4, fill: "#000", opacity: 0.25 }, g);
+    const fleg = (x, far) => { const lg = el("g", { class: "leg", transform: `translate(${x} -34)`, "data-x": x, "data-y": -34 }, g);
+      el("path", { d: "M-5 0C-6 10-4 20-4 28C-5 31-6 33-4 34H6C7 32 4 31 3 29C3 20 4 10 5 0Z", fill: far ? "#7a2e0e" : F }, lg);
+      el("path", { d: "M-4 16C-4 22-4 26-4 28C-5 31-6 33-4 34H6C7 32 4 31 3 29C3 24 3 20 3 16Z", fill: INK }, lg); return lg; };
+    const legs = [fleg(-30, true), fleg(26, true), fleg(-38), fleg(34)];
+    const tail = idle(g, "tail-swing", -44, -40);
+    el("path", { d: "M-44-44C-66-50-90-42-100-24C-104-14-98-8-90-10C-80-14-70-24-58-30C-52-33-46-36-44-38Z", fill: F }, tail);
+    el("path", { d: "M-100-24C-104-14-98-8-90-10C-92-14-94-20-100-24Z", fill: W }, tail);
+    const body = idle(g, "breathe", 0, -34);
+    el("path", { d: "M-46-40C-44-52-24-56 0-54C18-53 32-56 42-50L48-40C44-32 32-30 16-31C-4-32-24-30-38-32C-46-34-48-36-46-40Z", fill: F }, body);
+    el("path", { d: "M48-40C44-32 32-30 16-31C8-31 2-31-4-32C8-36 30-36 46-44Z", fill: W }, body);
+    const head = idle(g, "head-bob", 40, -48);
+    el("path", { d: "M46-58L48-78L58-62Z", fill: INK }, head); el("path", { d: "M54-60L60-78L64-58Z", fill: INK }, head);
+    el("path", { d: "M49-62L50-72L55-63Z", fill: "#e9b48a" }, head);
+    el("path", { d: "M38-54C42-64 56-66 64-60L84-50C86-48 85-46 82-45L66-43C58-39 48-40 42-46Z", fill: F }, head);
+    el("path", { d: "M58-50L84-47L82-45L66-43C60-42 54-44 52-48Z", fill: W }, head);
+    el("circle", { cx: 84.5, cy: -48.5, r: 2.2, fill: INK }, head);
+    el("path", { d: "M60-56C62-58 66-58 68-56C66-55 62-55 60-56Z", fill: "#e8a33a", stroke: INK, "stroke-width": 1, class: "eyelit" }, head);
+    return { g, legs };
+  };
+  const tigerArt = (parent) => bigCatArt(parent, "tiger");
   const elephant = (parent, scale, cls = "") => {
     const g = el("g", { class: "animal elephant " + cls }, parent), inner = el("g", { transform: `scale(${scale})` }, g);
     const legs = [leg(inner, -52, -78, 78, 30), leg(inner, 50, -78, 78, 30), leg(inner, -30, -74, 74, 28, "body dim"), leg(inner, 70, -74, 74, 28, "body dim")];
@@ -377,6 +507,10 @@
     animals.elephant = elephant(svg, 1); animals.calf = elephant(svg, 0.55, "calf");
     animals.peacock = peacock(svg);
     animals.leopard = bigCat(svg, "leopard");
+    animals.whiteTiger = bigCatArt(svg, "white");
+    animals.lion = bigCatArt(svg, "lion"); animals.lioness = bigCatArt(svg, "lioness");
+    animals.fox = fox(svg); animals.fox2 = fox(svg);
+    animals.elephant2 = elephant(svg, 0.9, "herd"); animals.calf2 = elephant(svg, 0.5, "calf herd");
     animals.parrot = parrot(svg);
     // dew drops that fall from the canopy as you walk
     animals.drops = Array.from({ length: 6 }, (_, i) => el("ellipse", { rx: 2.2, ry: 3.4, class: "drop", "data-i": i }, svg));
