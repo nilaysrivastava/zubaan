@@ -148,6 +148,40 @@
     }
   }
 
+  // ------------------------------------------------------------------ night whimsy: glowing mushrooms, floating diyas, moths
+  const shrooms = (s, x, y, n, k = 1) => {
+    const g = el("g", { class: "shrooms" }, s);
+    for (let i = 0; i < n; i++) {
+      const h = R(14, 34) * k, w = R(10, 22) * k, cx = x + R(-40, 40) * k, cy = y + R(-6, 6);
+      const m = el("g", { class: "shroom", style: `animation-delay:${f1(R(0, 4))}s` }, g);
+      el("path", { d: `M${f1(cx - 2.5 * k)} ${f1(cy)}Q${f1(cx)} ${f1(cy - h * 0.6)} ${f1(cx - 1)} ${f1(cy - h)}L${f1(cx + 2 * k)} ${f1(cy - h)}Q${f1(cx + 2 * k)} ${f1(cy - h * 0.5)} ${f1(cx + 3 * k)} ${f1(cy)}Z`, class: "stem" }, m);
+      el("path", { d: `M${f1(cx - w)} ${f1(cy - h)}Q${f1(cx)} ${f1(cy - h - w * 1.2)} ${f1(cx + w)} ${f1(cy - h)}Q${f1(cx)} ${f1(cy - h + w * 0.25)} ${f1(cx - w)} ${f1(cy - h)}Z`, class: "cap" }, m);
+      for (let d = 0; d < 3; d++) el("circle", { cx: f1(cx + R(-w * 0.6, w * 0.6)), cy: f1(cy - h - R(2, w * 0.6)), r: f1(R(1, 2.2) * k), class: "spot" }, m);
+    }
+    return g;
+  };
+  const diya = (s, y, dur, begin) => {
+    const g = el("g", { class: "float-diya" }, s);
+    el("animateMotion", { path: `M-80 ${y}C400 ${y - 14} 900 ${y + 12} 1700 ${y - 6}`, dur: `${dur}s`, begin: `${begin}s`, repeatCount: "indefinite" }, g);
+    el("ellipse", { cx: 0, cy: -8, rx: 34, ry: 22, class: "diya-halo" }, g);
+    el("ellipse", { cx: 0, cy: 6, rx: 30, ry: 5, class: "diya-reflect" }, g);
+    el("path", { d: "M-16 0Q0 12 16 0Q0 3-16 0Z", class: "diya-bowl" }, g);
+    el("path", { d: "M0-2C-5-8-3-16 0-22C3-16 5-8 0-2Z", class: "diya-flame" }, g);
+    return g;
+  };
+  const moth = (s, path, dur, begin, k) => {
+    const g = el("g", { class: "moth" }, s);
+    el("animateMotion", { path, dur: `${dur}s`, begin: `${begin}s`, repeatCount: "indefinite" }, g);
+    const b = el("g", { transform: `scale(${k})` }, g);
+    const wl = el("g", { class: "wing-l" }, b), wr = el("g", { class: "wing-r" }, b);
+    el("path", { d: "M0 0C-10-18-30-20-30-6C-30 4-14 6 0 0ZM0 2C-8 6-18 14-14 20C-10 22-4 14 0 2Z", class: "mwing" }, wl);
+    el("path", { d: "M0 0C10-18 30-20 30-6C30 4 14 6 0 0ZM0 2C8 6 18 14 14 20C10 22 4 14 0 2Z", class: "mwing" }, wr);
+    el("ellipse", { cx: 0, cy: 2, rx: 1.6, ry: 7, class: "mbody" }, b);
+    return g;
+  };
+  const stars = $("#stars");
+  if (stars) { seed = 101; for (let i = 0; i < 150; i++) { const sp = document.createElement("i"); const z = R(0.8, 2.4); sp.style.cssText = `left:${f1(R(0, 100))}%;top:${f1(Math.pow(R(0, 1), 1.6) * 62)}%;width:${f1(z)}px;height:${f1(z)}px;animation-delay:${f1(R(0, 5))}s;animation-duration:${f1(R(2.4, 5))}s`; stars.appendChild(sp); } }
+
   // ------------------------------------------------------------------ scene set pieces (crossfaded by story.js)
   const sets = $("#sets");
   const setSvg = (name) => {
@@ -161,6 +195,8 @@
     for (let i = 0; i < 26; i++) { const y = R(845, 990), x = R(0, 1500); el("path", { d: `M${f1(x)} ${f1(y)}h${f1(R(40, 120))}`, class: "shimmer", style: `animation-delay:${f1(R(0, 4))}s` }, s); }
     for (let i = 0; i < 9; i++) el("ellipse", { cx: f1(R(0, 1600)), cy: f1(R(900, 990)), rx: f1(R(30, 70)), ry: f1(R(10, 20)), class: "stone" }, s);
     seed = 55; for (let i = 0; i < 14; i++) fern(s, R(0, 1600), 860, R(70, 130), -Math.PI / 2 + R(-0.5, 0.5), "reed");
+    diya(s, 905, 46, -3); diya(s, 950, 58, -27); diya(s, 880, 64, -45);
+    shrooms(s, 1460, 846, 5, 1.1); shrooms(s, 90, 850, 4);
     // 2. vine arch: two vines climbing from the floor toward each other (story.js grows and knots them)
     s = setSvg("2");
     el("path", { id: "vineL", d: "M180 1000C200 760 260 520 420 360C540 240 680 190 770 200", class: "vine" }, s);
@@ -187,10 +223,12 @@
     el("ellipse", { cx: 1225, cy: 800, rx: 195, ry: 26, class: "stump-top" }, s);
     for (let r = 40; r < 190; r += 30) el("ellipse", { cx: 1225, cy: 800, rx: r, ry: r * 0.13, class: "ring" }, s);
     el("path", { d: "M1040 1000C1020 940 990 920 950 930M1410 1000C1440 950 1470 930 1510 936", class: "rootline" }, s);
+    shrooms(s, 1000, 990, 6, 1.3); shrooms(s, 1470, 985, 5, 1.1); shrooms(s, 1300, 800, 3, 0.8);
     // 5. forest floor: leaf litter, and the red leaf that falls and stays outside
     s = setSvg("5");
     el("path", { d: "M-20 880C400 860 900 900 1620 870V1020H-20Z", class: "ground" }, s);
     seed = 77; for (let i = 0; i < 60; i++) el("path", { d: "M0 0C-5-5-5-14 0-20C5-14 5-5 0 0Z", transform: `translate(${f1(R(0, 1600))} ${f1(R(880, 1000))}) rotate(${f1(R(0, 360))}) scale(${f1(R(1, 2))})`, class: "litter" }, s);
+    shrooms(s, 1180, 900, 6, 1.2); shrooms(s, 1480, 890, 4); shrooms(s, 820, 905, 3, 0.9);
     el("path", { id: "redLeaf", d: "M0 0C-14-14-14-40 0-58C14-40 14-14 0 0Z", class: "red-leaf", transform: "translate(1180 120)" }, s);
     // 6. waterfall clearing: a bright sheet of falling water between two cliffs, a pool, rising spray and mist
     s = setSvg("6");
@@ -206,6 +244,7 @@
     for (let i = 0; i < 10; i++) el("path", { d: `M${f1(R(1000, 1650))} ${f1(R(900, 980))}h${f1(R(40, 110))}`, class: "shimmer", style: `animation-delay:${f1(R(0, 4))}s` }, s);
     el("ellipse", { cx: 1345, cy: 860, rx: 260, ry: 90, class: "spray" }, s);
     el("ellipse", { cx: 1345, cy: 790, rx: 200, ry: 120, class: "spray soft" }, s);
+    diya(s, 940, 70, -20);
     // 7. sunrise: the sun breaking through the canopy, golden rays, birds lifting off
     s = setSvg("7");
     const sd = el("defs", {}, s), sg = el("radialGradient", { id: "sunG" }, sd);
@@ -264,12 +303,14 @@
     const tail = idle(inner, "tail-swing slow", -88, -128);
     el("path", { d: "M-88-128C-100-120-104-100-100-80", class: "tail" }, tail);
     part(inner, "M-88-110C-96-160-50-196 10-196C70-196 104-170 110-130C114-100 104-80 86-72H-74C-90-80-86-96-88-110Z");
-    const trunk = idle(inner, "trunk-sway", 130, -120);
+    const lift = el("g", { class: "trunk-lift" }, inner);  // story.js raises this to shower water; the idle sway stays inside
+    const trunk = idle(lift, "trunk-sway", 130, -120);
     part(trunk, "M96-176C124-190 158-176 160-146C162-126 154-112 146-100C148-80 150-50 156-30C160-18 150-12 144-24C136-44 132-70 126-88C116-86 104-96 98-110Z");
     el("path", { d: "M138-104C150-98 160-100 166-110", class: "tusk" }, trunk);
+    const tip = el("circle", { cx: 150, cy: -22, r: 3, class: "trunk-tip" }, trunk);
     const ear = idle(inner, "ear-flap", 90, -150);
     part(ear, "M88-170C70-176 56-150 62-124C68-104 86-100 100-112C104-140 100-162 88-170Z", "ear");
-    return { g, legs };
+    return { g, legs, lift, tip };
   };
   const peacock = (parent) => {
     const g = el("g", { class: "animal peacock" }, parent);
@@ -319,6 +360,11 @@
     animals.peacock = peacock(svg);
     animals.leopard = bigCat(svg, "leopard");
     animals.parrot = parrot(svg);
+    // glowing moths drift through every scene, on the right, away from the copy
+    seed = 202;
+    [["M1500 300C1300 160 1100 420 1250 520S1560 460 1500 300Z", 21, 0, 1.1], ["M1000 640C1180 520 1420 700 1300 780S960 760 1000 640Z", 26, -8, 0.9],
+     ["M1380 120C1200 60 1040 220 1180 260S1500 220 1380 120Z", 18, -5, 0.8], ["M900 380C1060 300 1240 360 1120 460S840 470 900 380Z", 30, -14, 0.7]]
+      .forEach(([p, d, b, k]) => moth(svg, p, d, b, k));
     // dew drops that fall from the canopy as you walk
     animals.drops = Array.from({ length: 6 }, (_, i) => el("ellipse", { rx: 2.2, ry: 3.4, class: "drop", "data-i": i }, svg));
   }

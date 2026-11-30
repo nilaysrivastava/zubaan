@@ -444,3 +444,64 @@ body[data-scene="7"] .layer.l0 .far { fill: #f6d2a6; opacity: .3; }
   background: radial-gradient(closest-side, #0b1d12cc, #0b1d1299 70%, transparent); }
 .final .tilde { color: var(--moss-2); }
 @keyframes sunbreath { 0%, 100% { opacity: .04; } 50% { opacity: .1; } }
+
+/* ---------- nightfall: a moonlit, rainy jungle that ends in sunrise ---------- */
+.sky { background: radial-gradient(110% 80% at 80% 12%, #34507a 0%, #152742 28%, #08131f 60%, #03070b 100%); }
+body[data-scene="1"] .sky { background: radial-gradient(110% 80% at 80% 12%, #2e5068 0%, #12283a 32%, #06121b 62%, #020609 100%); }
+body[data-scene="2"] .sky { background: radial-gradient(110% 80% at 80% 12%, #36507a 0%, #16263f 32%, #08121e 62%, #03060b 100%); }
+body[data-scene="3"] .sky { background: radial-gradient(110% 80% at 80% 12%, #3a5a7e 0%, #183048 30%, #0a1622 60%, #03070b 100%); }
+body[data-scene="4"] .sky { background: radial-gradient(110% 80% at 80% 12%, #47507e 0%, #1f2446 30%, #0d1024 62%, #04050c 100%); }
+body[data-scene="5"] .sky { background: radial-gradient(110% 80% at 80% 12%, #33496a 0%, #142337 32%, #08101b 62%, #020509 100%); }
+body[data-scene="6"] .sky { background: radial-gradient(90% 90% at 82% 22%, #eef4ff 0%, #a9c0dc 14%, #50708e 36%, #1b2e42 64%, #060c13 100%); }
+
+.stars { position: absolute; inset: 0; transition: opacity 2s ease; }
+.stars i { position: absolute; border-radius: 50%; background: #f4f7ff; box-shadow: 0 0 6px #cfe0ff; opacity: .2; animation: twinkle 3s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: .12; } to { opacity: .9; } }
+body[data-scene="6"] .stars { opacity: .35; } body[data-scene="7"] .stars { opacity: 0; }
+
+.moon { position: absolute; left: 47vw; top: 8vh; width: clamp(56px, 5.6vw, 96px); aspect-ratio: 1; border-radius: 50%; transition: opacity 2s ease;
+  background: radial-gradient(circle at 36% 34%, #fffdf2 0%, #f1ecd6 45%, #d9d1b4 80%, #c9c09f 100%);
+  box-shadow: 0 0 40px 10px #e8efff55, 0 0 140px 50px #9fb8e02e, 0 0 320px 120px #7f9cc818; }
+.moon i { position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 62% 40%, #c9c09f88 0 9%, transparent 10%), radial-gradient(circle at 40% 66%, #c9c09f77 0 7%, transparent 8%),
+              radial-gradient(circle at 70% 70%, #c9c09f55 0 5%, transparent 6%), radial-gradient(circle at 30% 30%, #ffffff33 0 14%, transparent 15%); }
+body[data-scene="7"] .moon { opacity: 0; }
+
+.flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(90% 60% at 30% 0%, #dce8ff 0%, #8fa8d066 40%, transparent 75%); }
+
+/* moonbeams instead of sunbeams */
+.rays i { background: linear-gradient(180deg, #cfe0ff40, #cfe0ff0c 60%, transparent); }
+body[data-scene="7"] .rays i { background: linear-gradient(180deg, #fff6dc55, #fff6dc10 60%, transparent); }
+
+/* a blue night tint over the scenery, opening around the moon, lifting at dawn */
+.nightveil { position: absolute; inset: 0; pointer-events: none; transition: opacity 2.4s ease;
+  background: radial-gradient(38% 34% at 84% 14%, transparent 0%, #0a163066 55%, #050b1f80 100%); }
+body[data-scene="6"] .nightveil { opacity: .55; } body[data-scene="7"] .nightveil { opacity: 0; }
+
+/* glowing mushrooms */
+.shrooms { filter: drop-shadow(0 0 6px #5ff2d8aa) drop-shadow(0 0 16px #3fd8c055); }
+.shroom .stem { fill: #cfe9e2; opacity: .85; }
+.shroom .cap { fill: #6ff5df; }
+.shroom .spot { fill: #eafff9; }
+.shroom { animation: shroomGlow 4.5s ease-in-out infinite alternate; }
+@keyframes shroomGlow { from { opacity: .65; } to { opacity: 1; } }
+
+/* floating diyas on the stream and the pool */
+.float-diya .diya-halo { fill: #ffb44c; opacity: .22; filter: blur(8px); }
+.float-diya .diya-reflect { fill: #ffbf5e; opacity: .28; filter: blur(3px); }
+.float-diya .diya-bowl { fill: #b2552a; }
+.float-diya .diya-flame { fill: #ffd27a; transform-box: fill-box; transform-origin: 50% 100%; animation: flame 1.3s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px #ffb347); }
+@keyframes flame { from { transform: scale(.85, .9) rotate(-4deg); } to { transform: scale(1.05, 1.12) rotate(4deg); } }
+
+/* moths: soft blue light, wings beating */
+.moth { filter: drop-shadow(0 0 8px #8fd8ffcc) drop-shadow(0 0 22px #6fb8ff66); opacity: .9; }
+.moth .mwing { fill: #a9e4ff; opacity: .85; }
+.moth .mbody { fill: #eaf8ff; }
+.moth .wing-l, .moth .wing-r { transform-box: fill-box; animation: flap .32s ease-in-out infinite alternate; }
+.moth .wing-l { transform-origin: 100% 40%; } .moth .wing-r { transform-origin: 0% 40%; }
+@keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(.25); } }
+body[data-scene="7"] .moth { opacity: 0; transition: opacity 2s; }
+
+.trunk-tip { fill: none; }
+@media (prefers-reduced-motion: reduce) { .stars i, .shroom, .float-diya .diya-flame, .moth .wing-l, .moth .wing-r { animation: none; } }

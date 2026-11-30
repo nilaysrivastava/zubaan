@@ -59,7 +59,9 @@
   const leaveTerm = $("#leaveTerm"), ticks = $("#leaveTicks"), foot = $("#promiseFoot");
   const redLeaf = $("#redLeaf"), calCells = $$("#cal .d.lv, #cal .d.dp");
   const palm = $("#palmleaf"), due = $("#dueVal");
-  const brightness = { 0: 0.3, 1: 0.45, 2: 0.4, 3: 0.55, 4: 0.45, 5: 0.35, 6: 0.95, 7: 1.1 };
+  const brightness = { 0: 0.22, 1: 0.3, 2: 0.28, 3: 0.34, 4: 0.3, 5: 0.26, 6: 0.6, 7: 1.1 };  // a moonlit night that ends in sunrise
+  const rainBy = { 0: 0.4, 1: 0.75, 2: 0.55, 3: 0.65, 4: 0.85, 5: 0.7, 6: 0.45, 7: 0 };  // the rain stops at dawn
+  const moon = $("#moon");
   const vLen = (p) => (p ? p.getTotalLength() : 1);
   const LL = vLen(vineL), LR = vLen(vineR);
   [vineL, vineR].forEach((v, i) => { if (v) { const L = i ? LR : LL; v.style.strokeDasharray = `${L}`; v.style.strokeDashoffset = `${L}`; } });
@@ -79,7 +81,22 @@
   };
   const show = (an, on) => { if (an) an.g.style.opacity = on.toFixed(2); };
 
-  let scene = -1, lastParrot = false, lastLeafFall = false, wasMet = false;
+  let scene = -1, lastParrot = false, lastLeafFall = false, wasMet = false, showerOn = false;
+  // elephant shower: the trunk curls up over the head and water arcs back over the body, on its own clock
+  const shower = (now) => {
+    for (const [an, off, amt] of [[A.elephant, 0, 1], [A.calf, 0.45, 0.55]]) {
+      if (!an || !an.lift) continue;
+      const t = (now / 3400 + off) % 1;
+      const up = showerOn ? smooth(0.04, 0.32, t) * (1 - smooth(0.74, 0.96, t)) : 0;
+      an.lift.setAttribute("transform", `rotate(${(150 * up).toFixed(1)} 110 -140)`);
+      if (showerOn && up > 0.85 && t < 0.68 && window.__mist && typeof window.__mist.spray === "function") {
+        const r = an.tip.getBoundingClientRect();
+        window.__mist.spray(r.left + r.width / 2, r.top + r.height / 2, amt);
+      }
+    }
+    requestAnimationFrame(shower);
+  };
+  requestAnimationFrame(shower);
   const header = $(".top");
   const tick = () => {
     const y = scrollY;
@@ -124,7 +141,7 @@
     if (cur !== scene) {
       scene = cur; document.body.dataset.scene = String(cur);
       rail.forEach((a) => a.classList.toggle("on", +a.dataset.ch === Math.min(6, cur)));
-      if (window.__mist) window.__mist.brightTo = brightness[cur] ?? 0.4;
+      if (window.__mist) { window.__mist.brightTo = brightness[cur] ?? 0.4; window.__mist.rainTo = rainBy[cur] ?? 0.5; }
       if (cur > 0) sound()?.on && Math.random() < 0.5 && sound().bird();
     }
     if (window.__mist) window.__mist.scroll = y / Math.max(1, document.body.scrollHeight);
@@ -186,6 +203,7 @@
     // sunrise: the light grows as you walk into the finale
     const fEl = $("#enter"), fpr = fEl ? prog(fEl) : 0;
     document.body.style.setProperty("--sun", smooth(0.1, 0.6, fpr).toFixed(3));
+    if (moon) moon.style.transform = `translate3d(0, ${(y * 0.02 % 120).toFixed(1)}px, 0)`;  // the moon barely moves: it is far away
 
     // animals: walk with the scroll
     const W = 1600;
@@ -194,10 +212,11 @@
     show(A.elephant, eP >= 0 ? smooth(0.02, 0.12, eP) * (1 - smooth(0.88, 0.98, eP)) : 0);
     show(A.calf, eP >= 0 ? smooth(0.05, 0.15, eP) * (1 - smooth(0.9, 1, eP)) : 0);
     if (eP >= 0) {
-      const ex = lerp(W + 380, 1120, smooth(0, 0.7, eP)), walked = y * 0.018;  // the right half, clear of the text column
+      const ex = lerp(W + 380, 1120, smooth(0, 0.42, eP)), walked = y * 0.018;  // the right half, clear of the text column
       pose(A.elephant, ex, 990, 1.55, walked, true);
       pose(A.calf, ex + 300, 992, 1.55, walked * 1.25, true);
     }
+    showerOn = eP > 0.4 && eP < 0.96;  // once they reach the pool they shower themselves
     // the tiger prowls through the ferns by the stream, on the right
     show(A.tiger, vp > 0 && vp < 1 ? smooth(0.03, 0.12, vp) * (1 - smooth(0.9, 1, vp)) : 0);
     if (vp > 0 && vp < 1) pose(A.tiger, lerp(W + 420, 1060, smooth(0, 0.75, vp)), 992, 2.4, y * 0.02, true, 16);
